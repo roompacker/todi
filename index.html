@@ -503,6 +503,7 @@ body.night .pl.g{color:#C9D8CC}body.night .pl.p{color:#F0C2D2}body.night .pl.b{c
 .tlempty{padding-top:28px}
 .tlempty .tlnodi{margin:0;height:76px}
 .tlempty .tlnodi img{height:76px;width:auto;display:block}
+.tlnodi video.nowkuro{height:76px;width:auto;display:block;pointer-events:none}
 .tlhead,.tlg{grid-template-columns:50px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)!important}
 .tlg{border-bottom:1.5px solid var(--line)!important;position:relative}
 .tlg .tlh{font-size:15px!important;font-weight:900!important;color:var(--ink)!important;text-align:center!important;padding-top:4px!important}
@@ -882,7 +883,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.12 kuro2';
+const BUILD = '12.12 kuro3';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -931,7 +932,7 @@ function fxlPreload(){
     try{ if(typeof FXV!=='undefined' && /^https?:/.test(location.protocol)){
       const ks = new Set(S.tasks.filter(t=>!t.done && t.date===today()).map(t=>celebKind(t, t.cat, false)));
       ks.forEach(k=>{ if(!FXV[k] || fxlPreload._v[k]) return; const v = document.createElement('video'); v.muted = true; v.preload = 'auto';
-        v.src = 'fxv/'+(FXFILE[k]||k)+((FXV_ALPHA && FXW[k]) ? '.webm?v=k1' : '.mp4?v=k1'); v.load(); fxlPreload._v[k] = v; });
+        v.src = 'fxv/'+(FXFILE[k]||k)+((FXV_ALPHA && FXW[k]) ? '.webm?v=k3' : '.mp4?v=k3'); v.load(); fxlPreload._v[k] = v; });
     } }catch(e){ console.error('영상 미리 받기 오류', e); }
     if((S.opt.layout||'row')!=='mix') return;
     [today(), planDay].forEach(d=>{
@@ -944,12 +945,12 @@ function fxlPreload(){
 /* ───── 완료 동작을 '진짜 영상'으로 재생 (fxv/종류.mp4) ─────
    초록 배경을 카드색으로 바꾸고 발밑 그림자를 살린 영상이라, 오려 붙인 느낌 없이 자연스럽게 움직임.
    영상을 못 불러오면(인터넷 끊김 등) 예전 그림 넘기기 방식으로 대신 보여 줌 */
-const FXV = {"wv": [498, 636], "joy": [498, 636], "perfect": [498, 636], "out": [960, 540], "movie": [960, 540]};   // 쿠로 영상만
+const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [522, 640], "out": [960, 540], "movie": [960, 540]};   // 쿠로 영상만
 const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_hi", out:"kuro_out", movie:"kuro_movie"};   // 종류 → 영상 파일 이름
-const FXV_RATE = 2.5;   // 영상 빠르기 (1 = 원래 빠르기)
+const FXV_RATE = 1;   // 영상 빠르기 (1 = 원래 빠르기) — 쿠로 영상은 원래 시간 그대로
 /* 투명 영상(WebM, VP9 알파)을 틀 수 있는 폰이면 투명 버전, 아니면 크림색 배경 mp4 */
 const FXV_ALPHA = (()=>{ try{ return !!document.createElement('video').canPlayType('video/webm; codecs="vp09.00.10.08"'); }catch(e){ return false; } })();
-const FXW = {"wv": [498, 636], "joy": [498, 636], "perfect": [498, 636]};   // 투명 영상 크기
+const FXW = {"wv": [522, 640], "joy": [522, 640], "perfect": [522, 640]};   // 투명 영상 크기
 // 오늘 화면 제목 카드의 투디: 손 흔들고·엄지척·하트·윙크하는 투명 영상을 계속 반복
 //  화면을 다시 그려도 영상이 처음부터 다시 시작하지 않게, 영상 상자 하나를 계속 옮겨 끼움
 /* ===== 시안 04: 미세 전환 — 숫자 굴리기 + 미끄러지는 선택 표시 =====
@@ -1047,8 +1048,25 @@ document.addEventListener('visibilitychange', ()=>{                 // 앱을 �
   }catch(e){}
 });
 // 오늘 화면: 제목 = 인사하는 투디, "지금" 줄 = 메모하며 ?→! 떠올리는 노디 (번갈아 한 번씩)
+// "지금" 줄의 작은 쿠로: 원래 시간 그대로 계속 반복하는 작은 투명 영상 (화면을 다시 그려도 처음부터 다시 시작하지 않음)
+function mountNowKuro(){
+  try{
+    const slot = document.getElementById('tlWalkSlot');
+    if(!slot || !FXV_ALPHA || !S.opt.motion || !/^https?:/.test(location.protocol)) return;
+    let v = window._nowV;
+    if(!v){
+      v = window._nowV = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline',''); v.setAttribute('muted','');
+      v.className = 'nowkuro'; v.src = 'fxv/kuro_hi_s.webm?v=k3';
+      v.addEventListener('loadeddata', ()=>{ const im = v.parentNode && v.parentNode.querySelector('img'); if(im) im.style.display = 'none'; });
+    }
+    slot.appendChild(v);
+    if(v.readyState >= 2){ const im = slot.querySelector('img'); if(im) im.style.display = 'none'; }
+    if(!document.hidden){ const pr = v.play(); if(pr && pr.catch) pr.catch(()=>{}); }
+  }catch(e){ console.log('mountNowKuro', e); }
+}
 function mountHello(){
-  mountLoop('dtodiSlot', 'fxv/kuro_hi.webm?v=k1');
+  mountLoop('dtodiSlot', 'fxv/kuro_hi.webm?v=k3');
   if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext(LOOP_TURN);
 }
 const FXSCENE = {out:1, movie:1};   // 배경이 있는 장면 영상 (쿠로 동네 외출)
@@ -1059,13 +1077,13 @@ function playClip(box, kind, onEnd, fallback){
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline',''); v.setAttribute('muted',''); v.preload = 'auto';
     const alpha = FXV_ALPHA && FXW[kind]; v.className = 'clip' + (alpha ? ' alpha' : '');
     if(FXSCENE[kind]){ box.classList.add('scene'); v.style.objectFit = 'cover'; }   // 배경까지 있는 장면 영상은 둥근 액자처럼
-    v.src = 'fxv/'+(FXFILE[kind]||kind)+(alpha ? '.webm?v=k1' : '.mp4?v=k1');
+    v.src = 'fxv/'+(FXFILE[kind]||kind)+(alpha ? '.webm?v=k3' : '.mp4?v=k3');
     if(alpha) box.classList.add('alpha');
     let ok = false, fin = false;
     const done = ()=>{ if(fin) return; fin = true; setTimeout(()=>onEnd && onEnd(), 900); };   // 마지막 장면에서 잠깐 멈춤
     const fail = ()=>{ if(ok || fin) return; fin = true; try{ v.remove(); }catch(e){} try{ localStorage.setItem('투디-재생방식', '그림(영상 못 받음) · '+kind+' · '+nowHM()); }catch(e){} fallback(); };
     const t = setTimeout(fail, 7000);                     // 7초 안에 못 받으면 그림 넘기기로
-    v.addEventListener('canplay', ()=>{ if(ok || fin) return; ok = true; clearTimeout(t); v.playbackRate = FXSCENE[kind] ? 1.6 : FXV_RATE;   // 배경 있는 장면 영상은 조금 천천히(해·새가 너무 빨라 보이지 않게) try{ localStorage.setItem('투디-재생방식', (alpha?'투명 영상':'크림 영상')+' · '+kind+' · '+nowHM()); }catch(e){}
+    v.addEventListener('canplay', ()=>{ if(ok || fin) return; ok = true; clearTimeout(t); v.playbackRate = FXV_RATE;   // 배경 있는 장면 영상은 조금 천천히(해·새가 너무 빨라 보이지 않게) try{ localStorage.setItem('투디-재생방식', (alpha?'투명 영상':'크림 영상')+' · '+kind+' · '+nowHM()); }catch(e){}
       const p = v.play(); if(p && p.catch) p.catch(()=>{ clearTimeout(t); ok = false; fail(); }); }, {once:true});
     v.addEventListener('ended', done);
     v.addEventListener('error', ()=>{ clearTimeout(t); fail(); });
@@ -1323,10 +1341,10 @@ function render(){
     if(keep){ $('main').querySelectorAll('.scroll').forEach((e,i)=>{ if(keep[i]) e.scrollTop = keep[i]; }); if(winY) window.scrollTo(0, winY); }
     render._tab = tab;
     try{ motion04(); }catch(e){ console.log('motion04', e); }
-    if(tab === 'home') mountHello();
-    if(tab === 'plan' && document.getElementById('ptodiSlot')){ mountLoop('ptodiSlot', 'fxv/kuro_hi.webm?v=k1'); if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext('ptodiSlot'); }   // 할 일 화면 제목 옆: 인사하는 투디 (3D 대신 영상)
+    if(tab === 'home'){ mountHello(); mountNowKuro(); }
+    if(tab === 'plan' && document.getElementById('ptodiSlot')){ mountLoop('ptodiSlot', 'fxv/kuro_hi.webm?v=k3'); if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext('ptodiSlot'); }   // 할 일 화면 제목 옆: 인사하는 투디 (3D 대신 영상)
     if(tab === 'money'){                                   // 금융 화면 위: 돼지저금통에 동전 넣는 판다 친구 (계속 반복)
-      mountLoop('mpandaSlot', 'fxv/kuro_hi.webm?v=k1');
+      mountLoop('mpandaSlot', 'fxv/kuro_hi.webm?v=k3');
       pandaCount();
       if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext('mpandaSlot');
     }
@@ -1415,7 +1433,7 @@ function hSeg(T){ return `<div class="seg hseg">${[['todo','할 일'],['out','�
 /* 지금 시각 줄의 투디가 걸어가는 움직임 */
 /* 지금 시각 줄의 투디: 정면에서 땅에 낙서하는 투디 (그림을 아직 못 받았으면 걷는 투디) */
 setInterval(()=>{ try{
-  const w = document.getElementById('tlWalk'); if(!w || !S.opt.motion) return;
+  const w = document.getElementById('tlWalk'); if(!w || !S.opt.motion || window._nowV && window._nowV.isConnected) return;   // 작은 쿠로 영상이 나오면 그림 넘기기는 쉼
   if(typeof TODI_IMG!=='undefined'){ window._wk = ((window._wk||0)+1)%10; const f = TODI_IMG['todi_'+window._wk]; if(f) w.src = f; }
 }catch(e){} }, 240);   // 낙서하는 모습이 보이게 천천히
 
