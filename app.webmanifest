@@ -1,14 +1,14 @@
 {
  "name": "투디 - 할 일·가계부",
  "short_name": "투디",
- "description": "할 일도 돈도, 투디랑 차곡차곡",
+ "description": "할 일도 돈도, 쿠로랑 차곡차곡",
  "id": "/todi/",
  "start_url": "/todi/",
  "scope": "/todi/",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#FFF7EE",
- "theme_color": "#FFF7EE",
+ "background_color": "#F6EDE0",
+ "theme_color": "#F6EDE0",
  "lang": "ko",
  "icons": [
   {
