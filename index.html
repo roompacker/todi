@@ -883,7 +883,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.12 kuro4';
+const BUILD = '12.12 kuro5';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -945,8 +945,8 @@ function fxlPreload(){
 /* ───── 완료 동작을 '진짜 영상'으로 재생 (fxv/종류.mp4) ─────
    초록 배경을 카드색으로 바꾸고 발밑 그림자를 살린 영상이라, 오려 붙인 느낌 없이 자연스럽게 움직임.
    영상을 못 불러오면(인터넷 끊김 등) 예전 그림 넘기기 방식으로 대신 보여 줌 */
-const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [522, 640], "out": [960, 540], "movie": [960, 540], "book": [960, 540]};   // 쿠로 영상만
-const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_hi", out:"kuro_out", movie:"kuro_movie", book:"kuro_book"};   // 종류 → 영상 파일 이름
+const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [522, 640], "out": [960, 540], "movie": [960, 540], "book": [960, 540], "shop": [960, 540]};   // 쿠로 영상만
+const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_hi", out:"kuro_out", movie:"kuro_movie", book:"kuro_book", shop:"kuro_shop"};   // 종류 → 영상 파일 이름
 const FXV_RATE = 1;   // 영상 빠르기 (1 = 원래 빠르기) — 쿠로 영상은 원래 시간 그대로
 /* 투명 영상(WebM, VP9 알파)을 틀 수 있는 폰이면 투명 버전, 아니면 크림색 배경 mp4 */
 const FXV_ALPHA = (()=>{ try{ return !!document.createElement('video').canPlayType('video/webm; codecs="vp09.00.10.08"'); }catch(e){ return false; } })();
@@ -1069,7 +1069,7 @@ function mountHello(){
   mountLoop('dtodiSlot', 'fxv/kuro_hi.webm?v=k3');
   if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext(LOOP_TURN);
 }
-const FXSCENE = {out:1, movie:1, book:1};   // 배경이 있는 장면 영상 (쿠로 동네 외출)
+const FXSCENE = {out:1, movie:1, book:1, shop:1};   // 배경이 있는 장면 영상 (쿠로 동네 외출)
 function playClip(box, kind, onEnd, fallback){
   try{
     if(!FXV[kind] || !/^https?:/.test(location.protocol)) return fallback();
