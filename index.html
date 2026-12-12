@@ -883,7 +883,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.12 kuro5';
+const BUILD = '12.13 kuro6';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -945,8 +945,8 @@ function fxlPreload(){
 /* ───── 완료 동작을 '진짜 영상'으로 재생 (fxv/종류.mp4) ─────
    초록 배경을 카드색으로 바꾸고 발밑 그림자를 살린 영상이라, 오려 붙인 느낌 없이 자연스럽게 움직임.
    영상을 못 불러오면(인터넷 끊김 등) 예전 그림 넘기기 방식으로 대신 보여 줌 */
-const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [522, 640], "out": [960, 540], "movie": [960, 540], "book": [960, 540], "shop": [960, 540]};   // 쿠로 영상만
-const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_hi", out:"kuro_out", movie:"kuro_movie", book:"kuro_book", shop:"kuro_shop"};   // 종류 → 영상 파일 이름
+const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [522, 640], "out": [960, 540], "movie": [960, 540], "book": [960, 540], "shop": [960, 540], "coffee": [960, 540]};   // 쿠로 영상만
+const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_hi", out:"kuro_out", movie:"kuro_movie", book:"kuro_book", shop:"kuro_shop", coffee:"kuro_coffee"};   // 종류 → 영상 파일 이름
 const FXV_RATE = 1;   // 영상 빠르기 (1 = 원래 빠르기) — 쿠로 영상은 원래 시간 그대로
 /* 투명 영상(WebM, VP9 알파)을 틀 수 있는 폰이면 투명 버전, 아니면 크림색 배경 mp4 */
 const FXV_ALPHA = (()=>{ try{ return !!document.createElement('video').canPlayType('video/webm; codecs="vp09.00.10.08"'); }catch(e){ return false; } })();
@@ -1069,7 +1069,7 @@ function mountHello(){
   mountLoop('dtodiSlot', 'fxv/kuro_hi.webm?v=k3');
   if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext(LOOP_TURN);
 }
-const FXSCENE = {out:1, movie:1, book:1, shop:1};   // 배경이 있는 장면 영상 (쿠로 동네 외출)
+const FXSCENE = {out:1, movie:1, book:1, shop:1, coffee:1};   // 배경이 있는 장면 영상 (쿠로 동네 외출)
 function playClip(box, kind, onEnd, fallback){
   try{
     if(!FXV[kind] || !/^https?:/.test(location.protocol)) return fallback();
@@ -1259,6 +1259,7 @@ function celebKind(T, cat, allDone){
   return kind;
 }
 function celebSay(kind, cat){
+  if(kind==='coffee') return '커피 한 잔의 여유';
   return kind==='joy' ? '오늘 끝!' : kind==='bike' ? '다녀왔어!' : kind==='doc' ? '튼튼해요!' : kind==='party' ? '축하해!' : kind==='dj' ? '둠칫 둠칫!' : kind==='plant' ? '활짝 폈어!' : kind==='cat' ? '냥냥!' : kind==='game' ? '이겼다!' : kind==='sleep' ? '푹 잤어~' : kind==='space' ? '출발!' : kind==='tiger' ? '불끈!' : kind==='lion' ? '해냈어!' : kind==='snow' ? '따뜻하게!' : kind==='draw' ? '완성!' : kind==='car' ? '부릉부릉!' : kind==='music' ? '둠칫 둠칫!' : kind==='lift' ? '번쩍!' : kind==='lint' ? '반짝반짝!' : kind==='tea' ? '후~ 따뜻해' : kind==='write' ? '슝~ 다 썼다!' : kind==='garden' ? '활짝 폈어!' : kind==='book' ? '한 장 더!' : kind==='meet' ? '반가워!' : kind==='art' ? '완성!' : kind==='sport' ? '불끈!' : kind==='work' ? '수고했어!' : kind==='nap' ? '푹 잤어~' : kind==='grump' ? (window._oopsMsg || '앗, 예산 넘었어…') : kind==='oops' ? (window._oopsMsg || '앗, 예산 넘었어…') : ((CATS[cat]||CATS.etc).head || '해냈다!');
 }
 
@@ -1929,6 +1930,9 @@ function addMoney(){
         if(S.opt.motion) setTimeout(()=>bigCelebrate('grump', 'spend', document.querySelector(`[data-row="${nid}"]`), TODI_FX.grump || TODI_FX.wv), 500);   // 팔짱 낀 체크셔츠 친구
         else setTimeout(()=>toast('😵 '+msg), 900);
       }
+      // 금융에 커피를 적으면 → 커피 마시는 쿠로 영상 (예산 넘은 시무룩 영상이 나올 때는 빼기)
+      else if(S.opt.motion && /커피|카페|라떼|아아|아메리카노|에스프레소|카푸치노|모카|콜드브루|바닐라라떼|스벅|스타벅스|이디야|메가커피|컴포즈|빽다방|투썸|폴바셋|coffee/i.test(p.title))
+        setTimeout(()=>bigCelebrate('coffee', 'spend', document.querySelector(`[data-row="${nid}"]`), TODI_FX.wv), 500);
     }catch(e){ console.error('예산 확인 오류', e); }
   }
   else { save(); render(); celebrate('tx-'+nid, 'save', `+${won(p.amount)}원`); }
