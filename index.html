@@ -503,7 +503,7 @@ body.night .pl.g{color:#C9D8CC}body.night .pl.p{color:#F0C2D2}body.night .pl.b{c
 .tlempty{padding-top:28px}
 .tlempty .tlnodi{margin:0;height:76px}
 .tlempty .tlnodi img{height:76px;width:auto;display:block}
-.tlnodi video.nowkuro{height:76px;width:auto;display:block;pointer-events:none}
+.tlnodi video.nowkuro{height:88px;width:auto;display:block;pointer-events:none}
 .tlhead,.tlg{grid-template-columns:50px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)!important}
 .tlg{border-bottom:1.5px solid var(--line)!important;position:relative}
 .tlg .tlh{font-size:15px!important;font-weight:900!important;color:var(--ink)!important;text-align:center!important;padding-top:4px!important}
@@ -883,7 +883,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.13 kuro8';
+const BUILD = '12.13 kuro9';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1057,7 +1057,7 @@ function mountNowKuro(){
     if(!v){
       v = window._nowV = document.createElement('video');
       v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline',''); v.setAttribute('muted','');
-      v.className = 'nowkuro'; v.src = 'fxv/kuro_hi_s.webm?v=k3';
+      v.className = 'nowkuro'; v.src = 'fxv/kuro_now.webm?v=k9';   // 분필로 땅에 낙서하는 2D 쿠로
       v.addEventListener('loadeddata', ()=>{ const im = v.parentNode && v.parentNode.querySelector('img'); if(im) im.style.display = 'none'; });
     }
     slot.appendChild(v);
