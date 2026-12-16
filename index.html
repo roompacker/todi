@@ -644,7 +644,7 @@ section.card.set{padding:var(--s4)}
 .addbar input + button{background:var(--ink)!important;color:var(--canvas)!important;font-size:20px}
 /* 5) 걸음 표시: 이모지 대신 선 아이콘 */
 .steps-pill{display:inline-flex;align-items:center;gap:6px}
-.steps-pill::before{content:'';width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 3c-1.7 0-3 2-3 4.5S5 12 7 12s2.5-2 2.5-4.5S8.7 3 7 3zM5.5 15.5h3.2M17 9c-1.7 0-3 2-3 4.5s1 4.5 3 4.5 2.5-2 2.5-4.5S18.7 9 17 9zM15.5 21.5h3.2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 3c-1.7 0-3 2-3 4.5S5 12 7 12s2.5-2 2.5-4.5S8.7 3 7 3zM5.5 15.5h3.2M17 9c-1.7 0-3 2-3 4.5s1 4.5 3 4.5 2.5-2 2.5-4.5S18.7 9 17 9zM15.5 21.5h3.2'/%3E%3C/svg%3E") center/contain no-repeat}
+.steps-pill::before{content:'';width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='7.5' cy='8' rx='3' ry='4.5'/%3E%3Cellipse cx='7.5' cy='16' rx='2' ry='1.6'/%3E%3Cellipse cx='16.5' cy='10' rx='3' ry='4.5'/%3E%3Cellipse cx='16.5' cy='18' rx='2' ry='1.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='7.5' cy='8' rx='3' ry='4.5'/%3E%3Cellipse cx='7.5' cy='16' rx='2' ry='1.6'/%3E%3Cellipse cx='16.5' cy='10' rx='3' ry='4.5'/%3E%3Cellipse cx='16.5' cy='18' rx='2' ry='1.6'/%3E%3C/svg%3E") center/contain no-repeat}
 /* 6) 버튼을 골랐을 때 테두리 표시 (키보드·접근성) */
 :focus-visible{outline:2.5px solid var(--pink);outline-offset:2px}
 </style>
@@ -3166,6 +3166,25 @@ function frame(){
 }
 frame();
 }
+</script>
+<script>
+/* 화면 높이 맞추기 (2026-12-16): 폰마다 상태바·내비바 높이가 달라 입력창이 메뉴바 뒤로 숨던 문제 → 실제 메뉴바 위치를 재서 맞춤 */
+(function(){
+  function fitScreen(){
+    var sc = document.querySelector('.screen'), tb = document.getElementById('tabbar2');
+    if(!sc || !tb || !tb.offsetHeight) return;
+    var hidden = document.body.classList.contains('nav-hide');
+    var padB = parseFloat(getComputedStyle(tb).paddingBottom) || 0;
+    var bottom = hidden ? (tb.offsetTop + tb.offsetHeight - padB - 30) : (tb.offsetTop - 4);
+    var h = Math.floor(bottom - sc.getBoundingClientRect().top);
+    if(h > 240 && Math.abs(sc.offsetHeight - h) > 1) sc.style.height = h + 'px';
+  }
+  var t = 0; function later(){ cancelAnimationFrame(t); t = requestAnimationFrame(fitScreen); }
+  window.addEventListener('resize', later);
+  if(window.visualViewport) visualViewport.addEventListener('resize', later);
+  new MutationObserver(later).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
+  window.addEventListener('load', later); later();
+})();
 </script>
 </body>
 </html>
