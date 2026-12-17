@@ -647,6 +647,13 @@ section.card.set{padding:var(--s4)}
 .steps-pill::before{content:'';width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='7.5' cy='8' rx='3' ry='4.5'/%3E%3Cellipse cx='7.5' cy='16' rx='2' ry='1.6'/%3E%3Cellipse cx='16.5' cy='10' rx='3' ry='4.5'/%3E%3Cellipse cx='16.5' cy='18' rx='2' ry='1.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='7.5' cy='8' rx='3' ry='4.5'/%3E%3Cellipse cx='7.5' cy='16' rx='2' ry='1.6'/%3E%3Cellipse cx='16.5' cy='10' rx='3' ry='4.5'/%3E%3Cellipse cx='16.5' cy='18' rx='2' ry='1.6'/%3E%3C/svg%3E") center/contain no-repeat}
 /* 6) 버튼을 골랐을 때 테두리 표시 (키보드·접근성) */
 :focus-visible{outline:2.5px solid var(--pink);outline-offset:2px}
+/* 홈 맨 위 쿠로 영상: 날마다 하나씩, 앱을 열 때 한 번 재생 (끝나면 마지막 장면에서 멈춤, 누르면 다시) */
+.hvid{flex:none;position:relative;aspect-ratio:16/9;border:2px solid var(--ink);border-radius:18px;overflow:hidden;background:#EFE6DA;margin:2px 0 8px;cursor:pointer}
+.hvid video{width:100%;height:100%;object-fit:cover;display:block}
+.hvid .hvplay{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:#ffffffd9;color:#2A2424;font-size:13px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.hvid.ended .hvplay{opacity:1}
+.tstrip.vid.tall.on{height:236px}
+.tstrip.vid.tall .clipbox{height:226px}
 </style>
 </head>
 <body>
@@ -905,7 +912,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.13 kuro9';
+const BUILD = '12.17 kurovid';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -967,8 +974,8 @@ function fxlPreload(){
 /* ───── 완료 동작을 '진짜 영상'으로 재생 (fxv/종류.mp4) ─────
    초록 배경을 카드색으로 바꾸고 발밑 그림자를 살린 영상이라, 오려 붙인 느낌 없이 자연스럽게 움직임.
    영상을 못 불러오면(인터넷 끊김 등) 예전 그림 넘기기 방식으로 대신 보여 줌 */
-const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [960, 540], "out": [960, 540], "movie": [960, 540], "book": [960, 540], "shop": [960, 540], "coffee": [960, 540], "fish": [960, 540], "music": [960, 540], "baseball": [960, 540]};   // 쿠로 영상만
-const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_baseball", out:"kuro_out", movie:"kuro_movie", book:"kuro_book", shop:"kuro_shop", coffee:"kuro_coffee", fish:"kuro_fish", music:"kuro_music", baseball:"kuro_baseball"};   // 종류 → 영상 파일 이름
+const FXV = {"wv": [522, 640], "joy": [522, 640], "perfect": [960, 540], "out": [960, 540], "movie": [960, 540], "book": [960, 540], "shop": [960, 540], "coffee": [960, 540], "fish": [960, 540], "music": [960, 540], "baseball": [960, 540], "kdone": [540, 960], "ksave": [540, 960], "kspend": [540, 960]};   // 쿠로 영상만
+const FXFILE = {wv:"kuro_hi", joy:"kuro_hi", perfect:"kuro_baseball", out:"kuro_out", movie:"kuro_movie", book:"kuro_book", shop:"kuro_shop", coffee:"kuro_coffee", fish:"kuro_fish", music:"kuro_music", baseball:"kuro_baseball", kdone:"k2_todo", ksave:"k2_save", kspend:"k2_spend"};   // 종류 → 영상 파일 이름
 const FXV_RATE = 1;   // 영상 빠르기 (1 = 원래 빠르기) — 쿠로 영상은 원래 시간 그대로
 /* 투명 영상(WebM, VP9 알파)을 틀 수 있는 폰이면 투명 버전, 아니면 크림색 배경 mp4 */
 const FXV_ALPHA = (()=>{ try{ return !!document.createElement('video').canPlayType('video/webm; codecs="vp09.00.10.08"'); }catch(e){ return false; } })();
@@ -1087,11 +1094,53 @@ function mountNowKuro(){
     if(!document.hidden){ const pr = v.play(); if(pr && pr.catch) pr.catch(()=>{}); }
   }catch(e){ console.log('mountNowKuro', e); }
 }
+/* ───── 홈 맨 위 쿠로 영상 (가로 7개) ─────
+   날마다 하나씩 돌아가며 나옴. 앱을 열 때 한 번만 재생하고 마지막 장면에서 멈춤, 영상을 누르면 처음부터 다시 재생.
+   영상은 원래 시간·빠르기 그대로 */
+const HOME_VIDS = ['home_picnic','home_winter','home_space','home_beach','home_run','home_bike','home_soccer'];
+function homeVidName(){
+  const d = today(), n = Math.floor(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 86400000);
+  return HOME_VIDS[((n % HOME_VIDS.length) + HOME_VIDS.length) % HOME_VIDS.length];
+}
+function mountHomeVid(){
+  try{
+    const slot = document.getElementById('homeVidSlot'); if(!slot) return;
+    if(!/^https?:/.test(location.protocol)){ slot.style.display = 'none'; return; }
+    const name = homeVidName();
+    let v = window._homeV;
+    if(!v || v._name !== name){                          // 처음이거나 날짜가 바뀌었으면 오늘 영상으로
+      if(v){ try{ v.pause(); v.remove(); }catch(e){} }
+      v = window._homeV = document.createElement('video');
+      v._name = name; v._played = false; v._done = false;
+      v.muted = true; v.defaultMuted = true; v.loop = false; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('playsinline',''); v.setAttribute('muted','');
+      v.src = 'fxv/'+name+'.mp4?v=1';
+      v.addEventListener('ended', ()=>{ v._done = true; const s = v.parentNode; if(s) s.classList.add('ended'); });
+      v.addEventListener('play', ()=>{ const s = v.parentNode; if(s) s.classList.remove('ended'); });
+      v.addEventListener('click', ()=>{ try{ v._played = true; v._done = false; v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} });
+      v.addEventListener('error', ()=>{ const s = v.parentNode; if(s) s.style.display = 'none'; });   // 영상을 못 받으면 칸을 숨김
+    }
+    slot.prepend(v);
+    const calm = !S.opt.motion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    slot.classList.toggle('ended', v._done || (calm && !v._played));
+    if(calm || document.hidden) return;                  // 움직임 줄이기면 자동 재생 없이 (누르면 재생)
+    if(!v._played || (!v._done && v.paused)){            // 처음 한 번 재생 (다른 화면에 다녀와서 중간에 멈췄으면 이어서)
+      v._played = true; const p = v.play(); if(p && p.catch) p.catch(()=>{ v._played = false; });
+    }
+  }catch(e){ console.log('mountHomeVid', e); }
+}
+document.addEventListener('visibilitychange', ()=>{       // 앱을 안 보면 멈추고, 다시 보면 끝나지 않은 첫 재생을 이어서
+  try{
+    const v = window._homeV; if(!v) return;
+    if(document.hidden){ if(!v.paused) v.pause(); return; }
+    if(v._played && !v._done && v.paused && v.isConnected){ const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
+  }catch(e){}
+});
 function mountHello(){
   mountLoop('dtodiSlot', 'fxv/kuro_hi.webm?v=k3');
   if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext(LOOP_TURN);
 }
-const FXSCENE = {out:1, movie:1, book:1, shop:1, coffee:1, fish:1, music:1, baseball:1, perfect:1};   // 배경이 있는 장면 영상 (쿠로 동네 외출)
+const FXSCENE = {out:1, movie:1, book:1, shop:1, coffee:1, fish:1, music:1, baseball:1, perfect:1, kdone:1, ksave:1, kspend:1};   // kdone·ksave·kspend: 세로 쿠로 영상 (할 일 완료·저축·지출)   // 배경이 있는 장면 영상 (쿠로 동네 외출)
 function playClip(box, kind, onEnd, fallback){
   try{
     if(!FXV[kind] || !/^https?:/.test(location.protocol)) return fallback();
@@ -1118,7 +1167,7 @@ function stripCelebrate(kind, cat, row, FR){
     if(!row) return;
     if(FXV[kind] && /^https?:/.test(location.protocol)){
       document.querySelectorAll('.tstrip').forEach(x=>x.remove());
-      const st = document.createElement('div'); st.className = 'tstrip vid';
+      const st = document.createElement('div'); st.className = 'tstrip vid' + (FXV[kind][1] > FXV[kind][0] ? ' tall' : '');   // 세로 영상은 줄을 더 길게 펼침
       const R = (FXV_ALPHA && FXW[kind]) || FXV[kind];
       st.innerHTML = `<span class="stag">${celebSay(kind, cat)}</span><div class="clipbox" style="aspect-ratio:${R[0]}/${R[1]}"></div>`;
       (row.closest('.tlg') || row).after(st); row.classList.add('opened');
@@ -1280,10 +1329,14 @@ function celebKind(T, cat, allDone){
   else kind = 'wv';   // 그 외: 기본 곰돌이 투디
   if(kind==='wake' || kind==='academy' || kind==='park') kind = 'out';   // 나가기·등원·산책 → 쿠로 동네 외출 영상
   if(!TODI_FX[kind]){ fxsLoad(kind); if(!(typeof FXV!=='undefined' && FXV[kind] && /^https?:/.test(location.protocol))) kind = allDone ? 'joy' : 'wv'; }   // 영상이 있으면 그대로, 없으면 곰돌이로
+  if((kind==='wv' || kind==='joy') && FXV.kdone && /^https?:/.test(location.protocol)) kind = 'kdone';   // 딱 맞는 장면이 없는 완료 → 쿠로 할 일 완료 영상
   return kind;
 }
 function celebSay(kind, cat){
   if(kind==='coffee') return '커피 한 잔의 여유';
+  if(kind==='kdone') return '해냈다!';
+  if(kind==='ksave') return '저축 성공!';
+  if(kind==='kspend') return '기록 완료!';
   if(kind==='fish') return '월척이다!';
   if(kind==='music') return '음악 한 곡';
   if(kind==='baseball') return '홈런!';
@@ -1303,7 +1356,7 @@ function rowCelebrate(id, cat){
     if((S.opt.layout||'row')==='mix'){
       const rowEl = document.querySelector(`[data-row="${id}"]`);
       const nDone = dayL.filter(x=>x.done).length;
-      if(allDone || nDone <= 2 || FXSCENE[kind]){ bigCelebrate(kind, cat, rowEl, FR); return; }   // 하루 첫·두 번째 완료와 전부 완료는 가운데에 크게
+      if(allDone || nDone <= 2 || (FXSCENE[kind] && kind!=='kdone')){ bigCelebrate(kind, cat, rowEl, FR); return; }   // 하루 첫·두 번째 완료와 전부 완료는 가운데에 크게
       stripCelebrate(kind, cat, rowEl, FR); return;                              // 3번째부터는 그 줄이 펼쳐지며 작게 (매번 6초 기다리지 않게)
     }
     const box = document.getElementById('todiBox');     // 무대나 카드가 화면에 있으면 무조건 그 안에서 재생
@@ -1370,7 +1423,7 @@ function render(){
     if(keep){ $('main').querySelectorAll('.scroll').forEach((e,i)=>{ if(keep[i]) e.scrollTop = keep[i]; }); if(winY) window.scrollTo(0, winY); }
     render._tab = tab;
     try{ motion04(); }catch(e){ console.log('motion04', e); }
-    if(tab === 'home'){ mountHello(); mountNowKuro(); }
+    if(tab === 'home'){ mountHomeVid(); mountHello(); mountNowKuro(); }
     if(tab === 'plan' && document.getElementById('ptodiSlot')){ mountLoop('ptodiSlot', 'fxv/kuro_hi.webm?v=k3'); if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext('ptodiSlot'); }   // 할 일 화면 제목 옆: 인사하는 투디 (3D 대신 영상)
     if(tab === 'money'){                                   // 금융 화면 위: 돼지저금통에 동전 넣는 판다 친구 (계속 반복)
       mountLoop('mpandaSlot', 'fxv/kuro_hi.webm?v=k3');
@@ -1447,6 +1500,7 @@ function homePage(){
     ? `<div class="addhint" id="todoPrev"></div><div class="addbar hbar">${hSeg(T)}<input id="todoIn" placeholder="8시 운동" autocomplete="off"><button data-act="addTodo" aria-label="추가">+</button></div>`
     : `<div class="addhint" id="moneyPrev"></div><div class="addbar hbar">${hSeg(T)}<input id="moneyIn" placeholder="${T==='out'?'커피 4500':'용돈 5만'}" autocomplete="off"><button data-act="addMoney" aria-label="추가">+</button></div>`;
   return `<div class="screen home">
+  <div class="hvid" id="homeVidSlot"><span class="hvplay">▶</span></div>
   <div class="phero">
     <div class="phmain"><div class="phday num">${+t.slice(8)}<small>${+t.slice(5,7)}월 · ${'일월화수목금토'[new Date(t+'T00:00').getDay()]}요일</small></div>
       <span class="dtodi" id="dtodiSlot"><img alt="" src="${(TODI_FX.wv && TODI_FX.wv[0]) || (typeof TODI_IMG!=='undefined' && TODI_IMG.idle_0) || ''}"></span></div>
@@ -1879,7 +1933,9 @@ document.addEventListener('click', e=>{
       case 'addSave': {
         const amt = toNum($('saveIn').value); if(!amt){ toast('금액을 숫자로 적어주세요'); return; }
         S.savings.entries.push({id:uid(), date:today(), amount:amt});
-        const got = addStep('saving'); save(); render(); celebrate('save-card', 'save', `${won(amt)}원`, got); break;
+        const got = addStep('saving'); save(); render(); celebrate('save-card', 'save', `${won(amt)}원`, got);
+        if(S.opt.motion) setTimeout(()=>bigCelebrate('ksave', 'save', document.querySelector('[data-slot="save-card"]'), TODI_FX.wv), 400);   // 저축 성공 → 저금통 쿠로 영상
+        break;
       }
       case 'budget': ask(`${+month.slice(5)}월 예산`, [{label:'쓸 수 있는 예산 (원)', value:S.budget[month]||'', num:true, ph:'예) 80만'}], ([v])=>{ const n = toNum(v); if(n){ S.budget[month] = n; save(); render(); toast('예산을 저장했어요'); } }); break;
       case 'goal': ask('저축 목표', [{label:'목표 이름', value:S.savings.goal?.title||'', ph:'예) 여행비 모으기'},{label:'목표 금액 (원)', value:S.savings.goal?.amount||'', num:true, ph:'예) 50만'}], ([t,v])=>{ const n = toNum(v); if(t && n){ S.savings.goal = {title:t, amount:n}; save(); render(); } }); break;
@@ -1961,6 +2017,8 @@ function addMoney(){
       // 금융에 커피를 적으면 → 커피 마시는 쿠로 영상 (예산 넘은 시무룩 영상이 나올 때는 빼기)
       else if(S.opt.motion && /커피|카페|라떼|아아|아메리카노|에스프레소|카푸치노|모카|콜드브루|바닐라라떼|스벅|스타벅스|이디야|메가커피|컴포즈|빽다방|투썸|폴바셋|coffee/i.test(p.title))
         setTimeout(()=>bigCelebrate('coffee', 'spend', document.querySelector(`[data-row="${nid}"]`), TODI_FX.wv), 500);
+      // 그 밖의 지출 → 지출을 적는 쿠로 영상
+      else if(S.opt.motion) setTimeout(()=>bigCelebrate('kspend', 'spend', document.querySelector(`[data-row="${nid}"]`), TODI_FX.wv), 500);
     }catch(e){ console.error('예산 확인 오류', e); }
   }
   else { save(); render(); celebrate('tx-'+nid, 'save', `+${won(p.amount)}원`); }
