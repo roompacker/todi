@@ -661,20 +661,23 @@ section.card.set{padding:var(--s4)}
 .thello.vid.alpha .hvplay{right:2px;bottom:2px}
 .tstrip.vid.tall.on{height:236px}
 .tstrip.vid.tall .clipbox{height:226px}
+.segtop{padding-top:12px}.segtop .vseg{margin:0}
+.mehd{padding-top:14px}
+.mesec{font-size:20px;font-weight:900;letter-spacing:-.04em;margin:22px 4px 8px}
+button.steps-pill{color:var(--ink);cursor:pointer}
 </style>
 </head>
 <body>
 
 <header class="topbar"><div class="in">
-  <div class="tl"><button class="menu-btn" id="menuBtn" aria-label="메뉴 열기"><i></i></button><div class="logo-top" data-tab="home"><span id="logoTop"></span><span style="font-size:15px;font-weight:800;color:var(--muted)" id="pageName">홈</span></div></div>
-  <div class="steps-pill" id="stepsPill">오늘 0걸음</div>
+  <div class="tl"><div class="logo-top" data-tab="home"><span id="logoTop"></span><span style="font-size:15px;font-weight:800;color:var(--muted)" id="pageName">홈</span></div></div>
+  <button class="steps-pill" id="stepsPill" data-tab="me" aria-label="걸음과 습관 보기">오늘 0걸음</button>
 </div></header>
 
 <main class="wrap" id="main"></main>
 <nav class="tabbar2" id="tabbar2"></nav>
 <div id="addChoice"><button data-act="addGo" data-to="home" data-t="todo" style="background:var(--mint)">✓ 할 일</button><button data-act="addGo" data-to="home" data-t="out" style="background:var(--pink)">− 지출</button><button data-act="addGo" data-to="home" data-t="in" style="background:var(--inc)">＋ 수입</button></div>
 <button id="navHandle" aria-label="메뉴바 보이기"><i></i></button>
-<div id="drawer"><div class="dim" id="drawerDim"></div><nav class="sheet" id="drawerNav"></nav></div>
 
 <div id="cut">
   <div class="panel" id="panel">
@@ -901,7 +904,8 @@ const PAGES = [
   {id:'report', ic:'◔',  name:'어디에 썼을까', sub:'이달 지출 분석',          sec:'돈'},
   {id:'save',   ic:'🐷', name:'저축 · 고정지출', sub:'목표 저축 · 매달 나가는 돈', sec:'돈'},
   {id:'friend', ic:'✿',  name:'투디 친구',     sub:'걸음 · 습관',            sec:'투디'},
-  {id:'settings', ic:'⚙', name:'설정',        sub:'백업 · 복원 · 화면 설정',  sec:'설정'}
+  {id:'settings', ic:'⚙', name:'설정',        sub:'백업 · 복원 · 화면 설정',  sec:'설정'},
+  {id:'me',     ic:'☺', name:'나',           sub:'걸음 · 습관 · 설정',      sec:'나'}
 ];
 const PAGE_IDS = PAGES.map(x=>x.id);
 let tab = PAGE_IDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
@@ -911,7 +915,7 @@ function drawerHTML(){
     out += `<button class="dr-item ${pg.id===tab?'on':''}" data-tab="${pg.id}"><span class="ic">${pg.ic}</span><span>${pg.name}<small>${pg.sub}</small></span></button>`; });
   return out + `<p class="foot">🔒 기록은 이 휴대폰에만 저장돼요</p>`;
 }
-function openDrawer(on){ $('drawer').classList.toggle('on', on); }
+function openDrawer(on){ const d = $('drawer'); if(d) d.classList.toggle('on', on); }   // 2026-12-18 A안: 서랍은 없앰 (예전 코드가 불러도 오류 안 나게)
 let planDay = today(), filter = 'all', month = today().slice(0,7), mType = 'out';
 let moneyDay = today();   // 가계부에 적을 날짜
 let apPick = null;          // 오전/오후를 직접 골랐을 때 'am' | 'pm'
@@ -919,7 +923,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.18 helloloop';
+const BUILD = '12.18 menuA';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1409,9 +1413,10 @@ function render(){
   try{
     fxlPreload();
     if(tab !== lastTab){ window.ARRIVE_EPOCH = (window.ARRIVE_EPOCH||0) + 1; lastTab = tab; }
-    $('drawerNav').innerHTML = drawerHTML();
-    const tb = (id,ic,n)=>`<button data-tab="${id}" class="${tab===id?'on':''}"><i>${ic}</i>${n}</button>`;
-    $('tabbar2').innerHTML = tb('home','◷','오늘') + tb('plan','✓','할 일') + `<button class="plus" data-act="plus" aria-label="적기"><span>+</span></button>` + tb('money','₩','금융') + `<button data-act="more" class="${['home','plan','money'].includes(tab)?'':'on'}"><i>☰</i>더보기</button>`;
+    // 2026-12-18 A안 메뉴: 오늘 · 할 일(쿠로 방: 목록·분석·집중) · ＋ · 금융(토디 방: 내역·분석·저축) · 나(걸음·습관·설정)
+    const grp = {home:'home', plan:'plan', focus:'plan', money:'money', report:'money', save:'money', me:'me', friend:'me', settings:'me'}, g = grp[tab] || 'home';
+    const tb = (id,ic,n)=>`<button data-tab="${id}" class="${g===id?'on':''}"><i>${ic}</i>${n}</button>`;
+    $('tabbar2').innerHTML = tb('home','◷','오늘') + tb('plan','✓','할 일') + `<button class="plus" data-act="plus" aria-label="적기"><span>+</span></button>` + tb('money','₩','금융') + tb('me','☺\uFE0E','나');
     document.body.classList.remove('add-open','nav-hide');
     $('pageName').textContent = (PAGES.find(x=>x.id===tab)||PAGES[0]).name;
     if(!$('logoTop').firstChild) $('logoTop').innerHTML = logoSVG();
@@ -1420,7 +1425,7 @@ function render(){
     $('stepsPill').textContent = `오늘 ${stepsToday()}걸음`;
     // 같은 화면을 다시 그릴 때(완료 체크 등)는 스크롤 위치를 그대로 지킴 → 맨 위로 튀지 않게
     const keep = (render._tab === tab) ? [...$('main').querySelectorAll('.scroll')].map(e=>e.scrollTop) : null, winY = window.scrollY;
-    $('main').innerHTML = ({home:homePage, settings:settingsPage, plan:planPage, focus:focusPage, money:moneyPage, report:reportPage, save:savePage, friend:friendPage}[tab] || planPage)();
+    $('main').innerHTML = ({home:homePage, settings:settingsPage, me:mePage, plan:planPage, focus:focusPage, money:moneyPage, report:reportPage, save:savePage, friend:friendPage}[tab] || planPage)();
     if(keep){ $('main').querySelectorAll('.scroll').forEach((e,i)=>{ if(keep[i]) e.scrollTop = keep[i]; }); if(winY) window.scrollTo(0, winY); }
     render._tab = tab;
     try{ motion04(); }catch(e){ console.log('motion04', e); }
@@ -1522,7 +1527,9 @@ setInterval(()=>{ try{
 
 /* ───── 할 일 · 금융 화면 위의 [목록 / 분석] 고르기 ───── */
 let planView = 'list', moneyView = 'list';
-function viewSeg(cur, act, a, b){ return `<div class="seg vseg">${[['list',a],['stat',b]].map(([k,n])=>`<button class="${cur===k?'on':''}" data-act="${act}" data-v="${k}">${n}</button>`).join('')}</div>`; }
+function viewSeg(cur, act, a, b, x){ return `<div class="seg vseg">${[['list',a],['stat',b]].map(([k,n])=>`<button class="${cur===k?'on':''}" data-act="${act}" data-v="${k}">${n}</button>`).join('')}${x ? `<button class="${cur===x[0]?'on':''}" data-tab="${x[0]}">${x[1]}</button>` : ''}</div>`; }
+const PSEG = cur => viewSeg(cur, 'pview', '목록', '분석', ['focus','집중']);   // 할 일 탭 안의 칸
+const MSEG = cur => viewSeg(cur, 'mview', '내역', '분석', ['save','저축']);   // 금융 탭 안의 칸
 function bars(list, color){ const mx = Math.max(1, ...list.map(x=>x.v)); return `<div class="vbars">${list.map(x=>`<div><i style="height:${Math.round(x.v/mx*100)}%;background:${x.c||color};opacity:${x.on?1:.45}"></i><span>${x.l}</span></div>`).join('')}</div>`; }
 function hbar(n, v, mx, color, tail){ return `<div class="hb"><span class="n">${n}</span><div class="bar"><i style="width:${mx?Math.round(v/mx*100):0}%;background:${color}"></i></div><span class="v num">${tail}</span></div>`; }
 const STAT_COLORS = ['var(--mint)','var(--inc)','var(--pink)','var(--tan2)','var(--muted)'];
@@ -1539,7 +1546,7 @@ function planStatPage(){
   const late = S.tasks.filter(x=>!x.done && x.date<t && x.date>=addDays(t,-30)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
   const joy = (typeof TODI_FX!=='undefined' && TODI_FX.joy) ? TODI_FX.joy[TODI_FX.joy.length-1] : '';
   return `<div class="screen scrolly">
-  ${viewSeg('stat','pview','목록','분석')}
+  ${PSEG('stat')}
   <section class="sc shero"><div><small>이번 주 완료율</small><b class="num">${pct}%</b><span>${streak ? `🔥 ${streak}일 연속 다 끝냈어요` : `${wd} / ${wn}개 끝냈어요`}</span></div><img alt="" src="${joy}"></section>
   <section class="sc"><small>요일별 완료</small>${bars(week.map((x,i)=>({v:x.d, l:'월화수목금토일'[i], on:x.s===t})), 'var(--mint)')}</section>
   <section class="sc"><small>이번 달 종류별로 끝낸 일</small>${cats.length ? cats.map(([c,v],i)=>hbar(`${(CATS[c]||CATS.etc).emoji} ${(CATS[c]||CATS.etc).name}`, v, cmx, STAT_COLORS[i], v+'번')).join('') : '<div class="empty">할 일을 끝내면 여기에 쌓여요</div>'}</section>
@@ -1558,7 +1565,7 @@ function moneyStatPage(){
   const pm = (()=>{ const d = new Date(y, mm-2, 1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; })();
   const prev = S.tx.filter(x=>x.type==='out' && x.date.startsWith(pm) && Number(x.date.slice(8))<=upto).reduce((a,b)=>a+b.amount,0);
   return `<div class="screen scrolly">
-  <div class="vrow">${viewSeg('stat','mview','내역','분석')}<span class="mon">${y}년 ${mm}월 <button class="mbtn" data-act="month" data-d="-1">‹</button><button class="mbtn" data-act="month" data-d="1">›</button></span></div>
+  <div class="vrow">${MSEG('stat')}<span class="mon">${y}년 ${mm}월 <button class="mbtn" data-act="month" data-d="-1">‹</button><button class="mbtn" data-act="month" data-d="1">›</button></span></div>
   <section class="sc ring"><div class="rg" style="background:conic-gradient(var(--pink) 0 ${used}%, var(--soft) 0)"><div class="num">${budget?used+'%':'—'}</div></div>
     <div><small>${budget==null?'예산을 정하면 남은 돈이 보여요':'이번 달 남은 예산'}</small><b class="num">${remaining==null?'<button class="sbtn" data-act="budget">예산 정하기</button>':(remaining<0?'−':'')+won(Math.abs(remaining))+'원'}</b>${daily!=null?`<span>하루 ${won(daily)}원씩 쓸 수 있어요</span>`:''}</div></section>
   <div class="two"><section class="sc c3"><small>수입</small><b class="num">+${won(income)}</b></section><section class="sc c2"><small>지출</small><b class="num">−${won(spent)}</b></section></div>
@@ -1567,10 +1574,10 @@ function moneyStatPage(){
   ${prev ? `<section class="sc"><small>지난달 같은 날까지와 비교</small><div class="cmp"><span>지난달 <b class="num">${won(prev)}원</b></span><span>이번 달 <b class="num">${won(spent)}원</b></span></div><div class="cmpm ${spent<=prev?'good':''}">${spent<=prev ? `${won(prev-spent)}원 덜 썼어요 👏` : `${won(spent-prev)}원 더 썼어요`}</div></section>` : ''}
   </div>`;
 }
-function settingsPage(){
+function settingsPage(inMe){
   const o = S.opt, m = today().slice(0,7), size = (()=>{ try{ return Math.round(JSON.stringify(S).length/1024*10)/10; }catch(e){ return 0; } })();
   const sw = (k,on)=>`<button class="sw2 ${on?'on':''}" data-act="opt" data-k="${k}" aria-label="켜기/끄기"><i></i></button>`;
-  return `<div class="hd2 s"><div><div class="overline">투디</div><h1>설정</h1></div></div>
+  return `${inMe ? '<h2 class="mesec">설정</h2>' : '<div class="hd2 s"><div><div class="overline">투디</div><h1>설정</h1></div></div>'}
   ${window.matchMedia && matchMedia('(display-mode: standalone)').matches ? '' : `<section class="card set">
     <h2>홈 화면에 앱으로 깔기</h2>
     <div class="srow"><div><strong>투디를 앱처럼 쓰기</strong><span class="small">${window.__installEvt ? '아래 버튼을 누르면 홈 화면에 투디 아이콘이 생겨요' : 'Chrome 오른쪽 위 ⋮ 메뉴 › "홈 화면에 추가"를 누르면 아이콘이 생겨요'}</span></div>${window.__installEvt ? '<button class="sbtn pink" data-act="install">설치</button>' : ''}</div>
@@ -1642,7 +1649,7 @@ function planPage(){
   }
   const laySw = `<div class="laysw"><span>완료 동작</span>${[['row','줄 옆에 작게'],['mix','줄 펼침']].map(([k,n])=>`<button class="${layNow===k?'on':''}" data-act="layout" data-v="${k}">${n}</button>`).join('')}</div>`;
   return `<div class="screen">
-  ${viewSeg('list','pview','목록','분석')}
+  ${PSEG('list')}
   ${top}
   <div class="wk"><button class="mbtn" data-act="week" data-d="-7">‹</button>
     <div class="week">${Array.from({length:7},(_,i)=>{ const s = addDays(wk0,i), d = new Date(s+'T12:00');
@@ -1655,7 +1662,7 @@ function planPage(){
 }
 
 function focusPage(){
-  return `<div class="head c"><div><div class="overline">쿠로와 함께</div><h1>집중 타이머</h1><div class="sub">끝나면 1걸음을 받아요</div></div>
+  return `<div class="segtop">${PSEG('focus')}</div><div class="head c"><div><div class="overline">쿠로와 함께</div><h1>집중 타이머</h1><div class="sub">끝나면 1걸음을 받아요</div></div>
     ${slotDiv('title-focus','focus','prep','title-slot','poke',true)}</div>
   <section class="card blue">
     <div class="card-top"><h2>시간 고르기</h2><div class="chips">${[1,15,25].map(m=>`<button class="chip ${S.timer.dur===m*60?'on':''}" data-act="tdur" data-m="${m}" ${S.timer.endsAt?'disabled':''}>${m}분</button>`).join('')}</div></div>
@@ -1697,7 +1704,7 @@ function moneyPage(){
   const daysLeft = (()=>{ const d = new Date(); return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate() - d.getDate() + 1; })();
   const daily = cur && remaining>0 ? Math.floor(remaining/daysLeft) : 0;
   return `<div class="screen">
-  ${viewSeg('list','mview','내역','분석')}
+  ${MSEG('list')}
   <div class="hd2 s">
     <div><div class="overline">${y}년 ${mm}월 <button class="mbtn" data-act="month" data-d="-1">‹</button><button class="mbtn" data-act="month" data-d="1">›</button></div>
       <h1>${remaining==null ? '예산을 정해 볼까요?' : `<em style="color:${remaining<0?'var(--alert)':'var(--pink)'}">${won(Math.abs(remaining))}원</em> ${remaining<0?'넘었어요':'남았어요'}`}</h1></div>
@@ -1723,7 +1730,7 @@ function reportPage(){
   const sums = {}; rec.filter(x=>x.type==='out').forEach(x=>sums[x.cat]=(sums[x.cat]||0)+x.amount);
   const parts = Object.entries(sums).sort((a,b)=>b[1]-a[1]);
   let acc = 0; const stops = parts.map(([n,v])=>{ const a = acc; acc += v/spent*100; return `${MCATS[n].c} ${a}% ${acc}%`; });
-  return `<div class="head c"><div><div class="overline">${y}년 ${mm}월 <button class="mbtn" data-act="month" data-d="-1">‹</button><button class="mbtn" data-act="month" data-d="1">›</button></div><h1>어디에 썼을까</h1><div class="sub">지출 ${won(spent)}원 · ${rec.length}건</div></div>
+  return `<div class="segtop">${MSEG('report')}</div><div class="head c"><div><div class="overline">${y}년 ${mm}월 <button class="mbtn" data-act="month" data-d="-1">‹</button><button class="mbtn" data-act="month" data-d="1">›</button></div><h1>어디에 썼을까</h1><div class="sub">지출 ${won(spent)}원 · ${rec.length}건</div></div>
     ${slotDiv('title-report','spend','prep','title-slot','poke',true)}</div>
   <section class="card lemon">
     <div class="donut-wrap">
@@ -1739,7 +1746,7 @@ function reportPage(){
 function savePage(){
   const sv = S.savings, total = sv.entries.reduce((a,b)=>a+b.amount,0), goal = sv.goal;
   const gp = goal ? Math.min(100, Math.floor(total/goal.amount*100)) : 0;
-  return `<div class="head c"><div><div class="overline">차곡차곡</div><h1>저축 · 고정지출</h1><div class="sub">모은 돈 ${won(total)}원</div></div>
+  return `<div class="segtop">${MSEG('save')}</div><div class="head c"><div><div class="overline">차곡차곡</div><h1>저축 · 고정지출</h1><div class="sub">모은 돈 ${won(total)}원</div></div>
     ${slotDiv('title-save','save','prep','title-slot','poke',true)}</div>
   <section class="card beige">
     <div class="card-top"><h2>저축</h2><button class="btn outline tiny" data-act="goal">${goal?'목표 수정':'목표 세우기'}</button></div>
@@ -1757,6 +1764,19 @@ function savePage(){
       return `<div class="tx"><div class="tt"><strong>${esc(b.title)}</strong><span class="small">매달 ${b.day}일</span></div><div class="amt num">${won(b.amount)}원</div>
       ${paid?'<span class="small" style="min-width:52px;text-align:center">기록됨 ✓</span>':`<button class="btn outline tiny" data-act="payBill" data-id="${b.id}">기록</button>`}</div>`; }).join('')}
   </section>`;
+}
+
+/* ---------- 6-3. 나 (2026-12-18 A안): 걸음·습관 + 설정 ---------- */
+function mePage(){
+  const total = stepsTotal(), daily = S.steps[today()]||{};
+  return `<div class="hd2 s mehd"><div><div class="overline">누적 ${total}걸음 · 오늘 ${stepsToday()} / ${HABITS.length}</div><h1>나</h1></div></div>
+  <section class="card sage">
+    <div class="card-top"><h2>오늘의 걸음</h2><span class="small">오늘 ${stepsToday()} / ${HABITS.length}걸음</span></div>
+    <div class="small" style="margin-bottom:8px">아래 다섯 가지를 하면 하루에 하나씩 걸음이 쌓여요.</div>
+    <div class="meter" style="background:#ffffffb3;margin-bottom:10px"><i style="width:${Math.min(100,stepsToday()/HABITS.length*100)}%"></i></div>
+    <ul class="steps">${HABITS.map(h=>`<li><span class="i">${daily[h.id]?'✓':h.e}</span><strong>${h.label}</strong><span class="small">${daily[h.id]?'완료':'하루 한 번'}</span></li>`).join('')}</ul>
+  </section>
+  ${settingsPage(true)}`;
 }
 
 /* ---------- 6-3. 친구 ---------- */
@@ -1838,7 +1858,7 @@ document.addEventListener('click', e=>{
     const a = b.dataset.act, id = b.dataset.id;
     const T = id && S.tasks.find(x=>x.id===id);
     switch(a){
-      case 'more': openDrawer(true); break;
+      case 'more': tab = 'me'; location.hash = 'me'; render(); break;
       case 'install': { const ev = window.__installEvt; if(ev){ ev.prompt(); ev.userChoice.then(()=>{ window.__installEvt = null; render(); }).catch(()=>{}); } break; }
       case 'opt': { const k = b.dataset.k; S.opt[k] = !S.opt[k]; save(); render(); break; }
       case 'backup': {
@@ -1861,8 +1881,8 @@ document.addEventListener('click', e=>{
           S = base; S.opt = o; S.name = nm; window.DECO = S.deco; save(); tab = 'home'; location.hash = 'home'; render(); toast('모든 기록을 지웠어요'); } break;
       case 'plus': document.body.classList.toggle('add-open'); break;
       case 'htype': homeType = b.dataset.t; if(homeType!=='todo') mType = homeType; render(); setTimeout(()=>{ try{ ($('todoIn')||$('moneyIn')).focus(); }catch(e){} }, 30); break;
-      case 'pview': planView = b.dataset.v; render(); break;
-      case 'mview': moneyView = b.dataset.v; render(); break;
+      case 'pview': planView = b.dataset.v; if(tab!=='plan'){ tab = 'plan'; location.hash = 'plan'; } render(); break;
+      case 'mview': moneyView = b.dataset.v; if(tab!=='money'){ tab = 'money'; location.hash = 'money'; } render(); break;
       case 'moveToday': { const x = S.tasks.find(t=>t.id===b.dataset.id); if(x){ x.date = today(); save(); render(); toast(`"${x.title}" 오늘로 옮겼어요`); } break; }
       case 'theme': S.opt.theme = b.dataset.v; save(); render(); break;
       case 'friend': S.opt.friend = b.dataset.v; save(); applyTheme(); render(); break;
@@ -2083,12 +2103,7 @@ try{
 
 /* ===================== 9-0. 숨김 메뉴 ===================== */
 try{
-  $('menuBtn').addEventListener('click', ()=>openDrawer(true));
-  $('drawerDim').addEventListener('click', ()=>openDrawer(false));
-  let sx = null, sy = 0;
-  document.addEventListener('touchstart', e=>{ const t = e.touches[0]; sx = (t.clientX < 22 || $('drawer').classList.contains('on')) ? t.clientX : null; sy = t.clientY; }, {passive:true});
-  document.addEventListener('touchend', e=>{ if(sx==null) return; const t = e.changedTouches[0], dx = t.clientX - sx;
-    if(Math.abs(t.clientY - sy) < 60){ if(dx > 60) openDrawer(true); else if(dx < -60) openDrawer(false); } sx = null; }, {passive:true});
+  // 2026-12-18 A안: 서랍(☰·더보기·왼쪽 끝 밀기)은 없앰 → 모든 화면은 아래 메뉴 4칸 안에 있음
 }catch(e){ console.error('메뉴 오류', e); }
 
 /* ===================== 10. 3D 엔진 불러오기 ===================== */
