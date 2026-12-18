@@ -919,7 +919,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.18 hellobag';
+const BUILD = '12.18 helloloop';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1103,7 +1103,7 @@ function mountNowKuro(){
 }
 /* ───── 홈 맨 위 인사 모션: 토끼 친구 '토디' + 쿠로 ─────
    캐릭터 역할: 쿠로 = 할 일, 토디 = 금융(지출·수입·저축). 둘이 합쳐 '투디'.
-   앱을 열 때 한 번만 재생하고 마지막 장면에서 멈춤, 영상을 누르면 처음부터 다시. 원래 시간·빠르기 그대로 (5초). */
+   (12.18 롤리 요청) 한 번이 아니라 소리 없이 계속 반복. 원래 시간·빠르기 그대로 (5초). 움직임 줄이기면 멈춰 두고 누르면 재생. */
 function mountHello(){
   try{
     const slot = document.getElementById('todiHelloSlot'); if(!slot) return;
@@ -1112,15 +1112,15 @@ function mountHello(){
     if(!v){
       v = window._helloV = document.createElement('video');
       v._played = false; v._done = false;
-      v.muted = true; v.defaultMuted = true; v.loop = false; v.playsInline = true; v.preload = 'auto';
-      v.setAttribute('playsinline',''); v.setAttribute('muted','');
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('playsinline',''); v.setAttribute('muted',''); v.setAttribute('loop','');
       // 가방 수정본: 투명 영상을 틀 수 있으면 배경 없는 WebM, 아니면 크림색 배경 mp4 (원래 시간·빠르기 그대로 5초)
       v.src = FXV_ALPHA ? 'fxv/hello_bag.webm?v=1' : 'fxv/hello_bag.mp4?v=1';
       const box = ()=>v.parentNode;
       v.addEventListener('loadeddata', ()=>{ const s = box(); if(s){ s.classList.add('vid'); s.classList.toggle('alpha', FXV_ALPHA); } });
       v.addEventListener('ended', ()=>{ v._done = true; const s = box(); if(s) s.classList.add('ended'); });
       v.addEventListener('play', ()=>{ const s = box(); if(s) s.classList.remove('ended'); });
-      v.addEventListener('click', ()=>{ try{ v._played = true; v._done = false; v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} });
+      v.addEventListener('click', ()=>{ try{ if(!v.paused) return; v._played = true; v._done = false; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} });   // 계속 반복하므로 멈춰 있을 때만 누르면 재생
       v.addEventListener('error', ()=>{ const s = box(); if(s) s.classList.remove('vid'); try{ v.remove(); }catch(e){} window._helloV = null; });   // 영상을 못 받으면 예전 그림으로
     }
     slot.prepend(v);
