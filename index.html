@@ -647,6 +647,14 @@ section.card.set{padding:var(--s4)}
 .steps-pill::before{content:'';width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='7.5' cy='8' rx='3' ry='4.5'/%3E%3Cellipse cx='7.5' cy='16' rx='2' ry='1.6'/%3E%3Cellipse cx='16.5' cy='10' rx='3' ry='4.5'/%3E%3Cellipse cx='16.5' cy='18' rx='2' ry='1.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='7.5' cy='8' rx='3' ry='4.5'/%3E%3Cellipse cx='7.5' cy='16' rx='2' ry='1.6'/%3E%3Cellipse cx='16.5' cy='10' rx='3' ry='4.5'/%3E%3Cellipse cx='16.5' cy='18' rx='2' ry='1.6'/%3E%3C/svg%3E") center/contain no-repeat}
 /* 6) 버튼을 골랐을 때 테두리 표시 (키보드·접근성) */
 :focus-visible{outline:2.5px solid var(--pink);outline-offset:2px}
+/* 홈 맨 위 인사: 토끼 친구 토디와 쿠로가 같이 손 흔드는 세로 영상 (가운데 두 친구만 보이게 네모 칸에), 앱 열 때 한 번, 끝나면 마지막 장면에서 멈춤, 누르면 다시 */
+.thello{flex:none;position:relative;display:flex;align-items:flex-end;justify-content:center;width:150px;height:150px;margin:0 -2px -4px 0;border-radius:20px;overflow:hidden}
+.thello img{height:118px}
+.thello.vid{border:2px solid var(--ink);background:#E5CCB2;cursor:pointer}
+.thello.vid img{display:none}
+.thello video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 51%;display:block}
+.thello .hvplay{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:#ffffffd9;color:#2A2424;font-size:12px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:1}
+.thello.ended .hvplay{opacity:1}
 .tstrip.vid.tall.on{height:236px}
 .tstrip.vid.tall .clipbox{height:226px}
 </style>
@@ -907,7 +915,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.17 kurovid2';
+const BUILD = '12.18 todihi';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1089,10 +1097,45 @@ function mountNowKuro(){
     if(!document.hidden){ const pr = v.play(); if(pr && pr.catch) pr.catch(()=>{}); }
   }catch(e){ console.log('mountNowKuro', e); }
 }
+/* ───── 홈 맨 위 인사 모션: 토끼 친구 '토디' + 쿠로 ─────
+   캐릭터 역할: 쿠로 = 할 일, 토디 = 금융(지출·수입·저축). 둘이 합쳐 '투디'.
+   앱을 열 때 한 번만 재생하고 마지막 장면에서 멈춤, 영상을 누르면 처음부터 다시. 원래 시간·빠르기 그대로 (5초). */
 function mountHello(){
-  mountLoop('dtodiSlot', 'fxv/kuro_hi.webm?v=k3');
-  if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext(LOOP_TURN);
+  try{
+    const slot = document.getElementById('todiHelloSlot'); if(!slot) return;
+    if(!/^https?:/.test(location.protocol)) return;          // 파일로 열면 그림 그대로
+    let v = window._helloV;
+    if(!v){
+      v = window._helloV = document.createElement('video');
+      v._played = false; v._done = false;
+      v.muted = true; v.defaultMuted = true; v.loop = false; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('playsinline',''); v.setAttribute('muted','');
+      v.src = 'fxv/todi_hello.mp4?v=1';
+      const box = ()=>v.parentNode;
+      v.addEventListener('loadeddata', ()=>{ const s = box(); if(s) s.classList.add('vid'); });
+      v.addEventListener('ended', ()=>{ v._done = true; const s = box(); if(s) s.classList.add('ended'); });
+      v.addEventListener('play', ()=>{ const s = box(); if(s) s.classList.remove('ended'); });
+      v.addEventListener('click', ()=>{ try{ v._played = true; v._done = false; v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} });
+      v.addEventListener('error', ()=>{ const s = box(); if(s) s.classList.remove('vid'); try{ v.remove(); }catch(e){} window._helloV = null; });   // 영상을 못 받으면 예전 그림으로
+    }
+    slot.prepend(v);
+    if(v.readyState >= 2) slot.classList.add('vid');
+    const calm = !S.opt.motion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    slot.classList.toggle('ended', v._done || (calm && !v._played));
+    if(calm || document.hidden) return;                      // 움직임 줄이기면 자동 재생 없이 (누르면 재생)
+    if(!v._played || (!v._done && v.paused)){                // 처음 한 번 재생 (다른 화면에 다녀와서 중간에 멈췄으면 이어서)
+      v._played = true; const p = v.play(); if(p && p.catch) p.catch(()=>{ v._played = false; });
+    }
+  }catch(e){ console.log('mountHello', e); }
 }
+document.addEventListener('visibilitychange', ()=>{       // 앱을 안 보면 멈추고, 다시 보면 끝나지 않은 첫 재생을 이어서
+  try{
+    const v = window._helloV; if(!v) return;
+    if(document.hidden){ if(!v.paused) v.pause(); return; }
+    if(v._played && !v._done && v.paused && v.isConnected){ const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
+  }catch(e){}
+});
+/* 금융(지출·수입·저축) 담당 캐릭터는 토끼 친구 '토디'. 지금은 토디 금융 영상이 아직 없어서 ksave·kspend·coffee·grump 는 쿠로 영상을 씀 → 토디 영상이 생기면 FXFILE 의 파일 이름만 바꾸면 됨 */
 const FXSCENE = {out:1, movie:1, book:1, shop:1, coffee:1, fish:1, music:1, baseball:1, perfect:1, kdone:1, ksave:1, kspend:1};   // kdone·ksave·kspend: 세로 쿠로 영상 (할 일 완료·저축·지출)   // 배경이 있는 장면 영상 (쿠로 동네 외출)
 function playClip(box, kind, onEnd, fallback){
   try{
@@ -1455,7 +1498,7 @@ function homePage(){
   return `<div class="screen home">
   <div class="phero">
     <div class="phmain"><div class="phday num">${+t.slice(8)}<small>${+t.slice(5,7)}월 · ${'일월화수목금토'[new Date(t+'T00:00').getDay()]}요일</small></div>
-      <span class="dtodi" id="dtodiSlot"><img alt="" src="${(TODI_FX.wv && TODI_FX.wv[0]) || (typeof TODI_IMG!=='undefined' && TODI_IMG.idle_0) || ''}"></span></div>
+      <span class="thello" id="todiHelloSlot"><img alt="" src="${(TODI_FX.wv && TODI_FX.wv[0]) || (typeof TODI_IMG!=='undefined' && TODI_IMG.idle_0) || ''}"><span class="hvplay">▶</span></span></div>
   </div>
   <section class="lcard tl3">
     <div class="tlhead"><span></span><span class="k1" data-tab="plan" style="--p:${tasks.length?Math.round(done/tasks.length*100):0}%">할 일 <b class="num">${done}/${tasks.length}</b></span><span class="k2" data-tab="money">지출 <b class="num" data-cnt="hout" data-v="${out}" data-f="s">${out?shortWon(out):'0'}</b></span><span class="k3" data-tab="money">수입 <b class="num" data-cnt="hin" data-v="${inc}" data-f="s">${inc?shortWon(inc):'0'}</b></span></div>
