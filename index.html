@@ -655,6 +655,10 @@ section.card.set{padding:var(--s4)}
 .thello video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 51%;display:block}
 .thello .hvplay{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:#ffffffd9;color:#2A2424;font-size:12px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:1}
 .thello.ended .hvplay{opacity:1}
+/* 가방 수정본 (12.18): 초록 배경을 지운 투명 영상이면 네모 칸·테두리 없이 두 친구만 화면 위에 바로 (가로로 조금 넓게) */
+.thello.vid.alpha{width:180px;height:140px;border:0;background:none;border-radius:0;overflow:visible}
+.thello.vid.alpha video{object-fit:contain;object-position:50% 100%}
+.thello.vid.alpha .hvplay{right:2px;bottom:2px}
 .tstrip.vid.tall.on{height:236px}
 .tstrip.vid.tall .clipbox{height:226px}
 </style>
@@ -915,7 +919,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.18 todihi';
+const BUILD = '12.18 hellobag';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1110,16 +1114,17 @@ function mountHello(){
       v._played = false; v._done = false;
       v.muted = true; v.defaultMuted = true; v.loop = false; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('playsinline',''); v.setAttribute('muted','');
-      v.src = 'fxv/todi_hello.mp4?v=1';
+      // 가방 수정본: 투명 영상을 틀 수 있으면 배경 없는 WebM, 아니면 크림색 배경 mp4 (원래 시간·빠르기 그대로 5초)
+      v.src = FXV_ALPHA ? 'fxv/hello_bag.webm?v=1' : 'fxv/hello_bag.mp4?v=1';
       const box = ()=>v.parentNode;
-      v.addEventListener('loadeddata', ()=>{ const s = box(); if(s) s.classList.add('vid'); });
+      v.addEventListener('loadeddata', ()=>{ const s = box(); if(s){ s.classList.add('vid'); s.classList.toggle('alpha', FXV_ALPHA); } });
       v.addEventListener('ended', ()=>{ v._done = true; const s = box(); if(s) s.classList.add('ended'); });
       v.addEventListener('play', ()=>{ const s = box(); if(s) s.classList.remove('ended'); });
       v.addEventListener('click', ()=>{ try{ v._played = true; v._done = false; v.currentTime = 0; const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} });
       v.addEventListener('error', ()=>{ const s = box(); if(s) s.classList.remove('vid'); try{ v.remove(); }catch(e){} window._helloV = null; });   // 영상을 못 받으면 예전 그림으로
     }
     slot.prepend(v);
-    if(v.readyState >= 2) slot.classList.add('vid');
+    if(v.readyState >= 2){ slot.classList.add('vid'); slot.classList.toggle('alpha', FXV_ALPHA); }
     const calm = !S.opt.motion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     slot.classList.toggle('ended', v._done || (calm && !v._played));
     if(calm || document.hidden) return;                      // 움직임 줄이기면 자동 재생 없이 (누르면 재생)
