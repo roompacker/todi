@@ -677,7 +677,7 @@ body.add-open #quick .qsheet{transform:none}
 #quick .qhead b{font-size:17px;font-weight:900;letter-spacing:-.03em}
 #quick .qx{width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;color:var(--muted)}
 #quick .hseg{margin:0}
-#quick .addhint{padding:8px 6px 0;min-height:28px}
+#quick .qmeta{display:flex;align-items:center;gap:8px;padding:10px 2px 2px;min-height:34px}#quick .qmeta .addhint{padding:0;min-height:0;flex:1;min-width:0}
 #quick .qbar{margin:4px 0 0}
 </style>
 </head>
@@ -693,7 +693,7 @@ body.add-open #quick .qsheet{transform:none}
 <div id="quick"><div class="qdim" data-act="qclose"></div><div class="qsheet" role="dialog" aria-label="바로 적기">
   <div class="qhead"><b>바로 적기</b><button class="qx" data-act="qclose" aria-label="닫기">×</button></div>
   <div class="seg hseg" id="qSeg"><button class="k-todo" data-act="qtype" data-t="todo">할 일</button><button class="k-out" data-act="qtype" data-t="out">지출</button><button class="k-in" data-act="qtype" data-t="in">수입</button></div>
-  <div class="addhint" id="qPrev"></div>
+  <div class="qmeta"><label class="dchip">📅 <b id="qDateTx">오늘</b> ▾<input type="date" id="qDate"></label><span class="addhint" id="qPrev"></span></div>
   <div class="addbar qbar"><input id="qIn" autocomplete="off" enterkeyhint="done"><button data-act="qadd" aria-label="추가">+</button></div>
 </div></div>
 <button id="navHandle" aria-label="메뉴바 보이기"><i></i></button>
@@ -942,7 +942,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.18 quickadd';
+const BUILD = '12.26 oneplus';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1520,10 +1520,6 @@ function homePage(){
     [...fT, ...fO, ...fI].forEach(i=>{                       // 한 줄에 하나씩: 서로 관계없는 것끼리 붙어 보이지 않게
       body += laneRow('', [i]).replace('class="tlg"', 'class="tlg free"'); });
   }
-  const T = homeType;
-  const inp = T==='todo'
-    ? `<div class="addhint" id="todoPrev"></div><div class="addbar hbar">${hSeg(T)}<input id="todoIn" placeholder="8시 운동" autocomplete="off"><button data-act="addTodo" aria-label="추가">+</button></div>`
-    : `<div class="addhint" id="moneyPrev"></div><div class="addbar hbar">${hSeg(T)}<input id="moneyIn" placeholder="${T==='out'?'커피 4500':'용돈 5만'}" autocomplete="off"><button data-act="addMoney" aria-label="추가">+</button></div>`;
   return `<div class="screen home">
   <div class="phero">
     <div class="phmain"><div class="phday num">${+t.slice(8)}<small>${+t.slice(5,7)}월 · ${'일월화수목금토'[new Date(t+'T00:00').getDay()]}요일</small></div>
@@ -1531,9 +1527,8 @@ function homePage(){
   </div>
   <section class="lcard tl3">
     <div class="tlhead"><span></span><span class="k1" data-tab="plan" style="--p:${tasks.length?Math.round(done/tasks.length*100):0}%">할 일 <b class="num">${done}/${tasks.length}</b></span><span class="k2" data-tab="money">지출 <b class="num" data-cnt="hout" data-v="${out}" data-f="s">${out?shortWon(out):'0'}</b></span><span class="k3" data-tab="money">수입 <b class="num" data-cnt="hin" data-v="${inc}" data-f="s">${inc?shortWon(inc):'0'}</b></span></div>
-    <div class="scroll">${items.length ? body : `<div class="empty tlempty"><span class="tlnodi" id="tlWalkSlot"><img id="tlWalk" alt="" src="${walk}"></span>아래에서 할 일 · 지출 · 수입을 적어 보세요</div>`}</div>
+    <div class="scroll">${items.length ? body : `<div class="empty tlempty"><span class="tlnodi" id="tlWalkSlot"><img id="tlWalk" alt="" src="${walk}"></span>아래 ＋를 눌러 할 일 · 지출 · 수입을 적어 보세요</div>`}</div>
   </section>
-  ${inp}
   </div>`;
 }
 function hSeg(T){ return `<div class="seg hseg">${[['todo','할 일'],['out','지출'],['in','수입']].map(([k,n])=>`<button class="${T===k?'on':''} k-${k}" data-act="htype" data-t="${k}">${n}</button>`).join('')}</div>`; }
@@ -1674,9 +1669,7 @@ function planPage(){
     <div class="week">${Array.from({length:7},(_,i)=>{ const s = addDays(wk0,i), d = new Date(s+'T12:00');
       return `<button class="wd ${s===planDay?'on':''}" data-act="day" data-d="${s}"><span>${WD[d.getDay()]}</span><b>${d.getDate()}</b><i class="${S.tasks.some(t=>t.date===s)?'on':''}"></i></button>`; }).join('')}</div>
     <button class="mbtn" data-act="week" data-d="7">›</button></div>
-  ${lay==='card' ? '<div class="nsub">다음 할 일</div>' : ''}<section class="lcard"><div class="scroll">${rows.length ? rows.map(t=>simpleRow(t,planDay)).join('') : `<div class="empty">${list.length ? '남은 할 일이 없어요' : '이 날은 할 일이 없어요'}</div>`}</div></section>
-  <div class="addhint" id="todoPrev"></div>
-  <div class="addbar"><input id="todoIn" placeholder="할 일 적기 (예: 8시 운동)" autocomplete="off"><button data-act="addTodo" aria-label="추가">+</button></div>
+  ${lay==='card' ? '<div class="nsub">다음 할 일</div>' : ''}<section class="lcard"><div class="scroll">${rows.length ? rows.map(t=>simpleRow(t,planDay)).join('') : `<div class="empty">${list.length ? '남은 할 일이 없어요' : '이 날은 할 일이 없어요<br><small>아래 ＋를 눌러 적어 보세요</small>'}</div>`}</div></section>
   </div>`;
 }
 
@@ -1737,10 +1730,8 @@ function moneyPage(){
       return `<div class="tx"><div class="k" style="background:${x.type==='in'?'var(--sage)':'var(--blue)'}">${x.type==='in'?'＋':mc.e}</div>
       <div class="tt"><strong>${esc(x.title)}</strong><span class="small">${dLabel(x.date)} · ${x.type==='in'?'수입':x.cat}</span></div>
       <div class="amt num ${x.type==='in'?'in':''}">${x.type==='in'?'+':'−'}${won(x.amount)}원</div>
-      <button class="ico" data-act="delTx" data-id="${x.id}">✕</button></div>`; }).join('') : '<div class="empty">이달 기록이 없어요</div>'}</div>
+      <button class="ico" data-act="delTx" data-id="${x.id}">✕</button></div>`; }).join('') : '<div class="empty">이달 기록이 없어요<br><small>아래 ＋를 눌러 적어 보세요</small></div>'}</div>
   </section>
-  <div class="addhint mrow"><label class="dchip">📅 <b>${niceDate(moneyDay)}</b> ▾<input type="date" id="moneyDate" value="${moneyDay}"></label><span id="moneyPrev"></span></div>
-  <div class="addbar"><div class="seg" id="mSeg"><button class="${mType==='out'?'on':''}" data-act="mtype" data-t="out">지출</button><button class="${mType==='in'?'on':''}" data-act="mtype" data-t="in">수입</button></div><input id="moneyIn" placeholder="${mType==='out'?'점심 김밥 9000':'월급 300만'}" autocomplete="off"><button data-act="addMoney" aria-label="추가">+</button></div>
   </div>`;
 }
 function reportPage(){
@@ -2024,10 +2015,11 @@ function todoHint(){
   }catch(e){ console.error('미리보기 오류', e); }
 }
 document.addEventListener('change', e=>{
+  try{ if(e.target.id==='qDate' && e.target.value){ qDateSet(e.target.value); qPreview(); try{ $('qIn').focus(); }catch(_){} return; } }catch(err){}
   try{ if(e.target.id==='moneyDate' && e.target.value){ moneyDay = e.target.value; month = moneyDay.slice(0,7); render(); } }catch(err){ console.error('날짜 선택 오류', err); }
 });
 /* ＋ 바로 적기: 지금 보던 화면을 떠나지 않고 할 일·지출·수입을 적음 */
-let qType = 'todo';
+let qType = 'todo', qBase = today();
 const QMONEY = ['money','report','save'];
 function qPaint(){
   document.querySelectorAll('#qSeg button').forEach(x=>x.classList.toggle('on', x.dataset.t===qType));
@@ -2039,21 +2031,24 @@ function qPreview(){
     const el = $('qPrev'), v = ($('qIn')?.value||'').trim(); if(!el) return;
     if(!v){ el.textContent = ''; apPick = null; return; }
     if(qType==='todo'){
-      const p = parseTodo(v, tab==='plan' ? planDay : today()), c = CATS[detectCat(p.title)];
+      const p = parseTodo(v, qBase), c = CATS[detectCat(p.title)];
       let tm = '';
       if(p.time && p.amb){ const pm = +p.time.slice(0,2) >= 12, hm = fmtTime(p.time).split(' ')[1];
         tm = ` · ⏰<button class="apc ${pm?'':'on'}" data-act="qap" data-v="am">오전 ${hm}</button><button class="apc ${pm?'on':''}" data-act="qap" data-v="pm">오후 ${hm}</button>`; }
       else if(p.time) tm = ` · ⏰ <b>${fmtTime(p.time)}</b>`;
-      el.innerHTML = `📅 <b>${niceDate(p.date)}</b>${tm} · ${c.emoji} <b>${c.name}</b>`;
+      el.innerHTML = `${p.date!==qBase?`📅 <b>${niceDate(p.date)}</b> · `:''}${tm.replace(/^ · /,'')}${tm?' · ':''}${c.emoji} <b>${c.name}</b>`;
     } else {
       const p = parseMoney(v, qType);
-      el.innerHTML = p.amount ? (p.date?`📅 <b>${niceDate(p.date)}</b> · `:'') + `${p.type==='in'?'💚 수입':MCATS[p.cat].e+' '+p.cat} · <b>${won(p.amount)}원</b> · ${esc(p.title)}` : '금액(숫자)을 함께 적어주세요';
+      el.innerHTML = p.amount ? (p.date && p.date!==qBase?`📅 <b>${niceDate(p.date)}</b> · `:'') + `${p.type==='in'?'💚 수입':MCATS[p.cat].e+' '+p.cat} · <b>${won(p.amount)}원</b> · ${esc(p.title)}` : '금액(숫자)을 함께 적어주세요';
     }
   }catch(e){ console.error('바로 적기 미리보기 오류', e); }
 }
+function qDateSet(d){ qBase = d; const x = $('qDate'), t = $('qDateTx'); if(x) x.value = d; if(t) t.textContent = niceDate(d); }
 function openQuick(){
   qType = QMONEY.includes(tab) ? (mType==='in' ? 'in' : 'out') : 'todo';
   if(qType!=='todo') mType = qType;
+  qBase = tab==='plan' ? planDay : QMONEY.includes(tab) ? moneyDay : today();   // 할 일 탭은 달력에서 고른 날, 금융은 고른 날, 나머지는 오늘
+  qDateSet(qBase);
   const i = $('qIn'); if(i) i.value = ''; apPick = null;
   qPaint();
   document.body.classList.add('add-open');
@@ -2066,8 +2061,8 @@ function closeQuick(){
 }
 function addQuick(){
   const v = ($('qIn')?.value||'').trim(); if(!v){ try{ $('qIn').focus(); }catch(e){} return; }
-  if(qType==='todo') addTodo(v, tab==='plan' ? planDay : today());
-  else { mType = qType; addMoney(v, QMONEY.includes(tab) ? moneyDay : today()); }
+  if(qType==='todo') addTodo(v, qBase);
+  else { mType = qType; addMoney(v, qBase); }
   if(!document.body.classList.contains('add-open')){ try{ $('qIn').blur(); }catch(e){} }   // 잘 적혔으면 창이 닫히고 키보드도 내려감
 }
 function addTodo(v0, base){
