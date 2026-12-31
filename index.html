@@ -679,6 +679,22 @@ body.add-open #quick .qsheet{transform:none}
 #quick .hseg{margin:0}
 #quick .qmeta{display:flex;align-items:center;gap:8px;padding:10px 2px 2px;min-height:34px}#quick .qmeta .addhint{padding:0;min-height:0;flex:1;min-width:0}
 #quick .qbar{margin:4px 0 0}
+
+/* ===== 12.31 쿠로가 먼저 말 걸기: 말풍선 ===== */
+.kbub{position:relative;flex:none;margin:2px 2px 12px;background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:11px 8px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;animation:kbIn .32s cubic-bezier(.2,.9,.3,1.3)}
+.kbub::before{content:'';position:absolute;top:-11px;right:64px;width:18px;height:18px;background:var(--paper);border-left:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg)}
+.kbub .kbt{min-width:0}
+.kbub .kbt b{display:block;font-size:11px;font-weight:800;color:var(--pink);margin-bottom:2px}
+.kbub .kbt p{font-size:15px;font-weight:700;line-height:1.45;overflow-wrap:anywhere;word-break:keep-all}
+.kbub .kbx{width:44px;height:44px;margin:-8px -2px 0 0;font-size:20px;color:var(--muted)}
+.kbub .kba{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.kbub .kba button{min-height:44px;padding:0 16px;border-radius:99px;font-size:13px;font-weight:800;border:1.5px solid var(--line)}
+.kbub .kba button.on{background:var(--ink);color:var(--canvas);border-color:var(--ink)}
+.kbub button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.thello.kbtalk{animation:kbNod 1.6s ease-in-out 3;transform-origin:50% 100%}
+@keyframes kbIn{from{opacity:0;transform:translateY(-8px) scale(.96)}}
+@keyframes kbNod{0%,100%{transform:rotate(0)}40%{transform:rotate(-3deg)}60%{transform:rotate(1.5deg)}}
+@media (prefers-reduced-motion: reduce){.kbub,.thello.kbtalk{animation:none}}
 </style>
 </head>
 <body>
@@ -838,7 +854,7 @@ try{ S = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY));
 if(!S || S.v !== 1) S = seed();
 if(S.name === '여백 친구' || S.name === '투디') S.name = '쿠로';   // 캐릭터가 쿠로로 바뀜
 try{ S.deco = S.deco || {}; S.deco.style = 'img'; S.deco.glasses = 0; }catch(e){}   // 예전 3D·선글라스 설정은 쓰지 않음
-S.opt = Object.assign({navHide:true, motion:true, vibrate:true}, S.opt||{});   // 설정 (없으면 기본값)
+S.opt = Object.assign({navHide:true, motion:true, vibrate:true, kuroTalk:true}, S.opt||{});   // 설정 (없으면 기본값)
 if(!S.opt.mixSet){ S.opt.layout = 'mix'; S.opt.mixSet = 1; }                      // 처음 한 번은 '줄 펼침'으로 맞춰 둠
 if(['stage','card','big'].includes(S.opt.layout)) S.opt.layout = 'mix';
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ console.error('저장 실패', e); } }
@@ -942,7 +958,7 @@ const slotDiv = (id, cat, mode, cls, tap, arrive) => `<div class="${cls||'slot'}
 
 let lastTab = null, openRow = null;
 /* 새 버전이 올라왔으면 스스로 새로고침 (폰에 남은 예전 화면 때문에 안 바뀌어 보이는 문제 방지) */
-const BUILD = '12.26 oneplus';
+const BUILD = '12.31 kurotalk';
 (function autoUpdate(){
   try{
     if(!/^https?:/.test(location.protocol)) return;
@@ -1448,7 +1464,7 @@ function render(){
     if(keep){ $('main').querySelectorAll('.scroll').forEach((e,i)=>{ if(keep[i]) e.scrollTop = keep[i]; }); if(winY) window.scrollTo(0, winY); }
     render._tab = tab;
     try{ motion04(); }catch(e){ console.log('motion04', e); }
-    if(tab === 'home'){ mountHello(); mountNowKuro(); }
+    if(tab === 'home'){ mountHello(); mountNowKuro(); kbNod(); }
     if(tab === 'plan' && document.getElementById('ptodiSlot')){ mountLoop('ptodiSlot', 'fxv/kuro_hi.webm?v=k3'); if(!LOOP_V[LOOP_TURN] || !LOOP_V[LOOP_TURN].isConnected) loopNext('ptodiSlot'); }   // 할 일 화면 제목 옆: 인사하는 투디 (3D 대신 영상)
     if(tab === 'money'){                                   // 금융 화면 위: 돼지저금통에 동전 넣는 판다 친구 (계속 반복)
       mountLoop('mpandaSlot', 'fxv/kuro_hi.webm?v=k3');
@@ -1499,7 +1515,80 @@ function laneRow(tm, list){
         I = list.filter(i=>i.k==='in').map(i=>laneMoney(i.o)).join('');
   return `<div class="tlg"><span class="tlh num">${tlTime(tm)}</span><div class="c1">${T}</div><div class="c2">${O}</div><div class="c3">${I}</div></div>`;
 }
+/* ───── 12.31 쿠로가 먼저 말 걸기 (AI 없이 규칙만) ─────
+   말 거는 순간: 오래 안 열었을 때 · 미룬 일 · 시간 지남 · 다 끝냄 · 저녁 정리 · 아침 첫 열기
+   약속: 하루 최대 3번 · ×로 닫으면 그 종류는 그날 다시 안 함 · 밤 11시~아침 7시 조용 · 같은 말 연달아 안 함 · 설정에서 끌 수 있음
+   쿠로 말투: 반말, 한두 문장, 끝은 마침표, 느낌표·이모지 없음, 칭찬은 짧게 돌려서, 크게 웃지 않음 */
+const KB_KEY = '투디-쿠로말';
+let KB = null;                                          // 지금 떠 있는 말풍선
+function kbLog(){
+  let o = null; try{ o = JSON.parse(localStorage.getItem(KB_KEY) || 'null'); }catch(e){}
+  const t = today();
+  if(!o || o.date !== t) o = {date:t, n:0, seen:[], closed:[], last:(o && o.last) || '', lastOpen:(o && o.lastOpen) || ''};
+  return o;
+}
+function kbSave(o){ try{ localStorage.setItem(KB_KEY, JSON.stringify(o)); }catch(e){} }
+function kbPick(list, o){ const c = list.filter(x=>x !== o.last); const s = c.length ? c : list; return s[Math.floor(Math.random()*s.length)]; }
+function kbQ(s){ return '‘' + s + '’'; }
+function kbHour(tm){ const h = +tm.slice(0,2), m = tm.slice(3,5); return (h%12 || 12) + '시' + (m !== '00' ? ' ' + (+m) + '분' : ''); }
+function kbMin(tm){ return (+tm.slice(0,2))*60 + (+tm.slice(3,5)); }
+function kbDecide(mode){                                 // mode: 'open' 앱을 열 때 · 'done' 하루를 다 끝냈는지만
+  try{
+    if(S.opt.kuroTalk === false) return;
+    const o = kbLog(), hr = new Date().getHours(), t = today(), nowM = kbMin(nowHM());
+    const gap = o.lastOpen ? Math.round((new Date(t+'T12:00') - new Date(o.lastOpen+'T12:00'))/864e5) : 0;
+    if(mode === 'open'){ o.lastOpen = t; kbSave(o); }
+    if(hr >= 23 || hr < 7 || o.n >= 3) return;
+    const can = k => !o.seen.includes(k) && !o.closed.includes(k);
+    const L = S.tasks.filter(x=>x.date===t), left = L.filter(x=>!x.done);
+    let b = null;
+    if(mode === 'done'){
+      if(L.length && !left.length && can('done')) b = {kind:'done', line:kbPick(['…다 했네. 나쁘지 않아.', '오늘 몫 끝. 나쁘지 않아.', '다 했어? …인정.'], o),
+        acts:[['내일 미리 적기','tmr','적어 두면 내일 덜 귀찮아.'], ['고마워','ok','별말을.']]};
+    } else {
+      const late = S.tasks.filter(x=>!x.done && x.date < t && x.date >= addDays(t,-30)).sort((a,c)=>c.date.localeCompare(a.date));
+      const over = left.filter(x=>x.time && /^\d\d:\d\d/.test(x.time) && nowM - kbMin(x.time) >= 15).sort((a,c)=>c.time.localeCompare(a.time))[0];
+      const first = left.filter(x=>x.time).sort((a,c)=>a.time.localeCompare(c.time))[0] || left[0];
+      if(gap >= 3 && late.length && can('away')) b = {kind:'away', line:kbPick([`${gap}일 만이네. 밀린 일 ${late.length}개 있어.`, `오랜만. 밀린 일 ${late.length}개, 그대로 있어.`], o),
+        acts:[['한 번에 오늘로','lateAll','정리했어. 이제 시작만 하면 돼.'], ['나중에','ok','그래. 어차피 도망은 못 가.']]};
+      else if(late.length && can('late')){ const x = late[0], dw = x.date === addDays(t,-1) ? '어제' : '지난번';
+        b = {kind:'late', id:x.id, line:kbPick([`${dw} ${kbQ(x.title)}, 또 넘어왔네. 오늘은 할 거지?`, `${kbQ(x.title)} 아직이야. 오늘로 옮길까?`], o),
+          acts:[['오늘로 옮기기','lateOne','맨 위에 올려 뒀어. 도망가지 마.'], ['그냥 둘래','ok','…다음엔 진짜야.']]}; }
+      else if(over && can('over')) b = {kind:'over', id:over.id, line:kbPick([`${kbHour(over.time)} ${kbQ(over.title)}, 지났어. 다 했으면 체크해.`, `${kbQ(over.title)}, ${kbHour(over.time)}였어. 끝냈어?`], o),
+        acts:[['다 했어','check','됐네. 하나 줄었어.'], ['2시간 미루기','later','미뤘어. 이번엔 기억해.']]};
+      else if(L.length && !left.length && can('done')) return kbDecide('done');
+      else if(hr >= 21 && left.length && can('evening')) b = {kind:'evening', line:kbPick([`오늘 ${left.length}개 남았어. 내일로 넘길까?`, `아직 ${left.length}개. 오늘은 여기까지 할래?`], o),
+        acts:[['내일로 넘기기','toTmr','넘겼어. 내일 아침에 다시 말할게.'], ['지금 할래','ok','오, 웬일.']]};
+      else if(hr < 11 && L.length && first && can('morning')) b = {kind:'morning', line:kbPick([`오늘 할 일 ${L.length}개. ${first.time ? kbHour(first.time)+' ' : ''}${kbQ(first.title)}부터.`, `일어났어? 오늘은 ${L.length}개야.`], o),
+        acts:[['알았어','ok','그래. 이따 또 볼게.'], ['하나 더 적기','add','적어. 기억은 내가 할게.']]};
+    }
+    if(!b) return;
+    KB = b; o.n++; o.seen.push(b.kind); o.last = b.line; kbSave(o);
+  }catch(e){ console.log('쿠로 말 걸기', e); }
+}
+function kbHTML(){
+  if(!KB || KB.closed) return '';
+  return `<div class="kbub" role="status"><div class="kbt"><b>쿠로</b><p>${esc(KB.reply || KB.line)}</p></div><button class="kbx" data-act="kbClose" aria-label="말풍선 닫기">×</button>${KB.reply ? '' : `<div class="kba">${KB.acts.map((a,i)=>`<button class="${i ? '' : 'on'}" data-act="kbAct" data-i="${i}">${esc(a[0])}</button>`).join('')}</div>`}</div>`;
+}
+function kbAct(i){
+  if(!KB || KB.reply) return;
+  const a = KB.acts[i]; if(!a) return;
+  const t = today(), T = KB.id && S.tasks.find(x=>x.id===KB.id);
+  switch(a[1]){
+    case 'lateAll': S.tasks.filter(x=>!x.done && x.date < t && x.date >= addDays(t,-30)).forEach(x=>x.date = t); save(); break;
+    case 'lateOne': if(T){ T.date = t; save(); } break;
+    case 'check': if(T){ T.done = true; save(); } break;
+    case 'later': if(T && T.time){ const m = Math.min(kbMin(T.time)+120, 23*60+59); T.time = pad(Math.floor(m/60))+':'+pad(m%60); save(); } break;
+    case 'toTmr': S.tasks.filter(x=>x.date===t && !x.done).forEach(x=>x.date = addDays(t,1)); save(); break;
+  }
+  KB.reply = a[2]; render();
+  if(a[1]==='add') openQuick();
+  if(a[1]==='tmr'){ openQuick(); try{ qDateSet(addDays(t,1)); }catch(e){} }
+  const mine = KB; setTimeout(()=>{ if(KB === mine && !KB.closed){ KB.closed = true; if(tab==='home' && !document.body.classList.contains('add-open')) render(); } }, 2800);
+}
+function kbNod(){ try{ if(KB && !KB.closed && !KB.reply && S.opt.motion){ const el = document.getElementById('todiHelloSlot'); if(el) el.classList.add('kbtalk'); } }catch(e){} }
 function homePage(){
+  if(!homePage._kb){ homePage._kb = true; kbDecide('open'); } else if(!KB || KB.closed) kbDecide('done');
   const t = today();
   planDay = t; moneyDay = t;                             // 홈에서 적으면 오늘로 저장
   if(homeType!=='todo') mType = homeType;
@@ -1525,6 +1614,7 @@ function homePage(){
     <div class="phmain"><div class="phday num">${+t.slice(8)}<small>${+t.slice(5,7)}월 · ${'일월화수목금토'[new Date(t+'T00:00').getDay()]}요일</small></div>
       <span class="thello" id="todiHelloSlot"><img alt="" src="${(TODI_FX.wv && TODI_FX.wv[0]) || (typeof TODI_IMG!=='undefined' && TODI_IMG.idle_0) || ''}"><span class="hvplay">▶</span></span></div>
   </div>
+  ${kbHTML()}
   <section class="lcard tl3">
     <div class="tlhead"><span></span><span class="k1" data-tab="plan" style="--p:${tasks.length?Math.round(done/tasks.length*100):0}%">할 일 <b class="num">${done}/${tasks.length}</b></span><span class="k2" data-tab="money">지출 <b class="num" data-cnt="hout" data-v="${out}" data-f="s">${out?shortWon(out):'0'}</b></span><span class="k3" data-tab="money">수입 <b class="num" data-cnt="hin" data-v="${inc}" data-f="s">${inc?shortWon(inc):'0'}</b></span></div>
     <div class="scroll">${items.length ? body : `<div class="empty tlempty"><span class="tlnodi" id="tlWalkSlot"><img id="tlWalk" alt="" src="${walk}"></span>아래 ＋를 눌러 할 일 · 지출 · 수입을 적어 보세요</div>`}</div>
@@ -1611,6 +1701,7 @@ function settingsPage(inMe){
     <div class="srow col"><div><strong>완료할 때 쿠로 크기</strong><span class="small">줄 펼침: 하루 첫·두 번째 완료와 전부 끝냈을 때는 가운데에 크게, 세 번째부터는 그 줄이 펼쳐지며 작게 나와요</span></div>
       <div class="seg lay">${[['row','줄 옆에 작게'],['mix','줄 펼침']].map(([k,n])=>`<button class="${(o.layout||'row')===k?'on':''}" data-act="layout" data-v="${k}">${n}</button>`).join('')}</div></div>
         <div class="srow"><div><strong>메뉴바 자동으로 숨기기</strong><span class="small">목록을 넘기면 아래 메뉴바가 스르륵 내려가요</span></div>${sw('navHide',o.navHide)}</div>
+    <div class="srow"><div><strong>쿠로가 먼저 말 걸기</strong><span class="small">아침 할 일, 미룬 일, 하루 끝에 쿠로가 한마디 해요. 하루 최대 3번, 밤 11시부터 아침 7시까지는 조용해요</span></div>${sw('kuroTalk',o.kuroTalk!==false)}</div>
     <div class="srow"><div><strong>완료할 때 쿠로 나오기</strong><span class="small">할 일을 체크하면 쿠로가 나와요</span></div>${sw('motion',o.motion)}</div>
     <div class="srow"><div><strong>진동</strong><span class="small">완료할 때 짧게 진동해요</span></div>${sw('vibrate',o.vibrate)}</div>
   </section>
@@ -1634,7 +1725,7 @@ function importText(txt){
   if(!d || !Array.isArray(d.tasks) || !Array.isArray(d.tx)){ toast('투디 백업이 아니에요'); return false; }
   if(!confirm(`백업을 불러올까요?\n할 일 ${d.tasks.length}개 · 거래 ${d.tx.length}건\n지금 기록은 이 백업으로 바뀌어요.`)) return false;
   const base = seed(); base.tasks = []; base.tx = []; base.priority = {}; base.paid = {}; base.budget = {}; base.steps = {}; base.bills = []; base.savings = {goal:null, entries:[]};
-  S = Object.assign(base, d, {v:1}); S.opt = Object.assign({navHide:true, motion:true, vibrate:true}, S.opt||{});
+  S = Object.assign(base, d, {v:1}); S.opt = Object.assign({navHide:true, motion:true, vibrate:true, kuroTalk:true}, S.opt||{});
   try{ S.deco = S.deco||{}; S.deco.style = 'img'; S.deco.glasses = 0; window.DECO = S.deco; }catch(e){}
   save(); tab = 'home'; location.hash = 'home'; render(); toast('백업을 불러왔어요'); return true;
 }
@@ -1897,6 +1988,8 @@ document.addEventListener('click', e=>{
       case 'htype': homeType = b.dataset.t; if(homeType!=='todo') mType = homeType; render(); setTimeout(()=>{ try{ ($('todoIn')||$('moneyIn')).focus(); }catch(e){} }, 30); break;
       case 'pview': planView = b.dataset.v; if(tab!=='plan'){ tab = 'plan'; location.hash = 'plan'; } render(); break;
       case 'mview': moneyView = b.dataset.v; if(tab!=='money'){ tab = 'money'; location.hash = 'money'; } render(); break;
+      case 'kbClose': if(KB){ if(!KB.reply){ const o = kbLog(); if(!o.closed.includes(KB.kind)) o.closed.push(KB.kind); kbSave(o); } KB.closed = true; } render(); break;
+      case 'kbAct': kbAct(+b.dataset.i); break;
       case 'moveToday': { const x = S.tasks.find(t=>t.id===b.dataset.id); if(x){ x.date = today(); save(); render(); toast(`"${x.title}" 오늘로 옮겼어요`); } break; }
       case 'theme': S.opt.theme = b.dataset.v; save(); render(); break;
       case 'friend': S.opt.friend = b.dataset.v; save(); applyTheme(); render(); break;
